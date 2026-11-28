@@ -30,41 +30,51 @@ public:
 
         for (int blockSize : { 32, 128, 512, 2048 })
         {
-            beginTest ("Stereo passthrough, block " + juce::String (blockSize));
+            beginTest ("Dry path (mix 0) = input delayed by latency, block " + juce::String (blockSize));
             VOCAudioProcessor p;
+            p.getAPVTS().getParameter ("mix")->setValueNotifyingHost (0.0f);
             p.setPlayConfigDetails (2, 2, sr, blockSize);
             p.prepareToPlay (sr, blockSize);
+            const int lat = p.getLatencySamples();
 
-            juce::AudioBuffer<float> buf (2, blockSize), ref (2, blockSize);
+            const int total = 8192;
+            juce::AudioBuffer<float> all (2, total), ref (2, total);
+            fillSine (all, sr, 220.0f);
+            ref.makeCopyOf (all);
             juce::MidiBuffer midi;
-            fillSine (buf, sr, 220.0f);
-            ref.makeCopyOf (buf);
-            p.processBlock (buf, midi);
+            for (int start = 0; start < total; start += blockSize)
+            {
+                const int n = juce::jmin (blockSize, total - start);
+                juce::AudioBuffer<float> view (all.getArrayOfWritePointers(), 2, start, n);
+                p.processBlock (view, midi);
+            }
 
             float maxErr = 0.0f;
             for (int ch = 0; ch < 2; ++ch)
-                for (int i = 0; i < blockSize; ++i)
-                    maxErr = juce::jmax (maxErr, std::abs (buf.getSample (ch, i) - ref.getSample (ch, i)));
-            expectLessThan (maxErr, 1.0e-6f);
+                for (int i = lat + 2048; i < total; ++i) // depois do fade do mix
+                    maxErr = juce::jmax (maxErr, std::abs (all.getSample (ch, i) - ref.getSample (ch, i - lat)));
+            expectLessThan (maxErr, 1.0e-5f);
             p.releaseResources();
         }
 
         beginTest ("Mono in -> stereo out");
         {
             VOCAudioProcessor p;
+            p.getAPVTS().getParameter ("mix")->setValueNotifyingHost (0.0f);
             juce::AudioProcessor::BusesLayout layout;
             layout.inputBuses.add (juce::AudioChannelSet::mono());
             layout.outputBuses.add (juce::AudioChannelSet::stereo());
             expect (p.setBusesLayout (layout));
-            p.prepareToPlay (sr, 256);
+            p.prepareToPlay (sr, 2048);
 
-            juce::AudioBuffer<float> buf (2, 256);
+            juce::AudioBuffer<float> buf (2, 2048);
             buf.clear();
-            for (int i = 0; i < 256; ++i)
+            for (int i = 0; i < 2048; ++i)
                 buf.setSample (0, i, 0.25f);
             juce::MidiBuffer midi;
             p.processBlock (buf, midi);
-            expectWithinAbsoluteError (buf.getSample (1, 100), 0.25f, 1.0e-6f);
+            expectWithinAbsoluteError (buf.getSample (1, 2000), 0.25f, 1.0e-5f);
+            expectWithinAbsoluteError (buf.getSample (0, 2000), 0.25f, 1.0e-5f);
         }
 
         beginTest ("Oversized host block does not crash");
@@ -72,12 +82,12 @@ public:
             VOCAudioProcessor p;
             p.setPlayConfigDetails (2, 2, sr, 128);
             p.prepareToPlay (sr, 128);
-            juce::AudioBuffer<float> buf (2, 1000);
+            juce::AudioBuffer<float> buf (2, 4096);
             fillSine (buf, sr, 440.0f);
             juce::MidiBuffer midi;
             p.processBlock (buf, midi);
-            expectWithinAbsoluteError (buf.getSample (0, 999),
-                                       0.5f * std::sin (juce::MathConstants<float>::twoPi * 440.0f * 999.0f / (float) sr), 1.0e-5f);
+            for (int i = 0; i < 4096; ++i)
+                expect (std::isfinite (buf.getSample (0, i)));
         }
 
         beginTest ("Mix 0 + bypass fade are click-free (bounded step)");

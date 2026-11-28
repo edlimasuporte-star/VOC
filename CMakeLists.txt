@@ -58,6 +58,9 @@ target_sources(VOC PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
     Source/Parameters.cpp
+    Source/dsp/PitchDetector.cpp
+    Source/dsp/PsolaShifter.cpp
+    Source/dsp/PitchCorrector.cpp
 )
 
 target_include_directories(VOC PRIVATE Source)
