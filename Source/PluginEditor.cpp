@@ -39,21 +39,22 @@ VOCAudioProcessorEditor::VOCAudioProcessorEditor (VOCAudioProcessor& p)
 {
     using namespace voc::ParamIDs;
 
-    getLookAndFeel().setColour (juce::Label::textColourId, kInk);
-    getLookAndFeel().setColour (juce::ToggleButton::textColourId, kInk);
-    getLookAndFeel().setColour (juce::ToggleButton::tickColourId, kOrange);
-    getLookAndFeel().setColour (juce::ToggleButton::tickDisabledColourId, kInk);
-    getLookAndFeel().setColour (juce::Slider::textBoxTextColourId, kInk);
-    getLookAndFeel().setColour (juce::Slider::rotarySliderFillColourId, kOrange);
+    mainLnf.setColour (juce::Label::textColourId, kInk);
+    mainLnf.setColour (juce::ToggleButton::textColourId, kInk);
+    mainLnf.setColour (juce::ToggleButton::tickColourId, kOrange);
+    mainLnf.setColour (juce::ToggleButton::tickDisabledColourId, kInk);
+    mainLnf.setColour (juce::Slider::textBoxTextColourId, kInk);
+    mainLnf.setColour (juce::Slider::rotarySliderFillColourId, kOrange);
+    setLookAndFeel (&mainLnf);
 
     setupChoice (keyBox, key, "KEY");
     setupChoice (scaleBox, scale, "SCALE");
     setupChoice (modeBox, mode, "MODE");
-    setupChoice (rangeBox, vocalRange, "VOCAL RANGE");
+    setupChoice (harmonyModeBox, harmonyMode, "HARMONY MODE");
 
-    setupKnob (retune, voc::ParamIDs::retune, "TUNE (RETUNE)");
-    setupKnob (humanize, voc::ParamIDs::humanize, "HUMANIZE");
-    setupKnob (transpose, voc::ParamIDs::transpose, "TRANSPOSE");
+    setupKnob (retune, voc::ParamIDs::retune, "TUNE");
+    setupKnob (harmony, voc::ParamIDs::harmony, "HARMONY");
+    setupKnob (formant, voc::ParamIDs::formant, "FORMANT");
     setupKnob (mix, voc::ParamIDs::mix, "MIX");
     setupKnob (output, outputGain, "OUTPUT");
 
@@ -62,10 +63,26 @@ VOCAudioProcessorEditor::VOCAudioProcessorEditor (VOCAudioProcessor& p)
     bypassAttachment    = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (processorRef.getAPVTS(), bypass, bypassButton);
     keyFollowAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (processorRef.getAPVTS(), keyFollow, keyFollowButton);
 
+    // EDIT: lista provisoria de todos os parametros (a gaveta definitiva vem na fase 6)
+    advanced = std::make_unique<juce::GenericAudioProcessorEditor> (processorRef);
+    advanced->setLookAndFeel (&advancedLnf);
+    advancedView.setViewedComponent (advanced.get(), false);
+    advancedView.setScrollBarsShown (true, false);
+    addChildComponent (advancedView);
+    editButton.setClickingTogglesState (true);
+    editButton.onClick = [this] { advancedView.setVisible (editButton.getToggleState()); resized(); };
+    addAndMakeVisible (editButton);
+
     setResizable (true, true);
     setResizeLimits (720, 420, 1920, 1120); // 75% a 200% de 960x560
     setSize (960, 560);
     startTimerHz (30);
+}
+
+VOCAudioProcessorEditor::~VOCAudioProcessorEditor()
+{
+    advanced->setLookAndFeel (nullptr);
+    setLookAndFeel (nullptr);
 }
 
 void VOCAudioProcessorEditor::timerCallback()
@@ -92,7 +109,7 @@ void VOCAudioProcessorEditor::paint (juce::Graphics& g)
     g.setFont (juce::FontOptions (34.0f, juce::Font::bold));
     g.drawText ("VOC", header, juce::Justification::centredLeft);
     g.setFont (juce::FontOptions (14.0f));
-    g.drawText ("by THEEDLIMA  -  v" JucePlugin_VersionString " (phase 2 build)", header, juce::Justification::centredRight);
+    g.drawText ("by THEEDLIMA  -  v" JucePlugin_VersionString " (phase 3 build)", header, juce::Justification::centredRight);
 
     auto status = getLocalBounds().removeFromBottom (78).reduced (24, 6);
     g.setFont (juce::FontOptions (16.0f));
@@ -113,7 +130,7 @@ void VOCAudioProcessorEditor::resized()
 
     auto choices = area.removeFromTop (64);
     const int cw = choices.getWidth() / 4;
-    for (auto* c : { &keyBox, &scaleBox, &modeBox, &rangeBox })
+    for (auto* c : { &keyBox, &scaleBox, &modeBox, &harmonyModeBox })
     {
         auto cell = choices.removeFromLeft (cw).reduced (8, 0);
         c->label.setBounds (cell.removeFromTop (22));
@@ -123,9 +140,17 @@ void VOCAudioProcessorEditor::resized()
     auto toggles = area.removeFromTop (44);
     keyFollowButton.setBounds (toggles.removeFromLeft (220).reduced (8, 6));
     bypassButton.setBounds (toggles.removeFromLeft (140).reduced (8, 6));
+    editButton.setBounds (toggles.removeFromRight (120).reduced (8, 4));
+
+    if (advancedView.isVisible())
+    {
+        advancedView.setBounds (area);
+        advanced->setSize (area.getWidth() - advancedView.getScrollBarThickness(), advanced->getHeight());
+        return;
+    }
 
     const int kw = area.getWidth() / 5;
-    for (auto* k : { &retune, &humanize, &transpose, &mix, &output })
+    for (auto* k : { &retune, &harmony, &formant, &mix, &output })
     {
         auto cell = area.removeFromLeft (kw).reduced (8);
         k->label.setBounds (cell.removeFromTop (22));

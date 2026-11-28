@@ -4,7 +4,10 @@
 #include <juce_dsp/juce_dsp.h>
 #include "Parameters.h"
 #include "dsp/PitchDetector.h"
-#include "dsp/PsolaShifter.h"
+#include "dsp/PsolaAnalyzer.h"
+#include "dsp/PsolaVoice.h"
+#include "dsp/HarmonyEngine.h"
+#include "dsp/Arpeggiator.h"
 #include "dsp/PitchCorrector.h"
 #include "dsp/MidiNoteTracker.h"
 
@@ -66,7 +69,17 @@ public:
 private:
     void timerCallback() override;
     void handleMidi (const juce::MidiMessage& m) noexcept;
-    void processChunk (juce::AudioBuffer<float>& buffer, int start, int n, int channels);
+    void processChunk (juce::AudioBuffer<float>& buffer, int start, int n, int channels, double chunkPpq);
+    void readBlockParameters();
+    void updateHarmonyVoices (int n);
+
+    // Deriva aleatoria suave (humanize/coro), uma por voz do pool
+    struct Drift
+    {
+        float pitch = 0.0f, pitchTarget = 0.0f, time = 0.0f, timeTarget = 0.0f;
+        int countdown = 0;
+    };
+    float nextRandom() noexcept; // -1..1
 
     juce::AudioProcessorValueTreeState apvts;
 
@@ -82,13 +95,60 @@ private:
     std::atomic<float>* keyFollowParam = nullptr;
     std::atomic<float>* keyFollowChParam = nullptr;
     std::atomic<float>* customParams[12] {};
+    std::atomic<float>* harmonyParam = nullptr;
+    std::atomic<float>* formantParam = nullptr;
+    std::atomic<float>* leadLevelParam = nullptr;
+    std::atomic<float>* harmonyModeParam = nullptr;
+    std::atomic<float>* chordRootParam = nullptr;
+    std::atomic<float>* chordTypeParam = nullptr;
+    std::atomic<float>* chordVoicingParam = nullptr;
+    std::atomic<float>* chordRegisterParam = nullptr;
+    std::atomic<float>* glideParam = nullptr;
+    std::atomic<float>* freezeParam = nullptr;
+    std::atomic<float>* velSensParam = nullptr;
+    std::atomic<float>* choirSizeParam = nullptr;
+    std::atomic<float>* choirDetuneParam = nullptr;
+    std::atomic<float>* choirTimingParam = nullptr;
+    std::atomic<float>* choirSpreadParam = nullptr;
+    std::atomic<float>* arpModeParam = nullptr;
+    std::atomic<float>* arpDirParam = nullptr;
+    std::atomic<float>* arpRateParam = nullptr;
+    struct VoiceParams
+    {
+        std::atomic<float>* on = nullptr; std::atomic<float>* interval = nullptr;
+        std::atomic<float>* level = nullptr; std::atomic<float>* pan = nullptr;
+        std::atomic<float>* octave = nullptr; std::atomic<float>* detune = nullptr;
+        std::atomic<float>* formant = nullptr; std::atomic<float>* humanize = nullptr;
+    };
+    VoiceParams voiceParams[voc::kNumHarmonyVoices];
     std::atomic<float>* mixParam    = nullptr;
     std::atomic<float>* outputParam = nullptr;
     juce::AudioParameterBool* bypassParam = nullptr;
 
     // DSP
     voc::dsp::PitchDetector detector;
-    voc::dsp::PsolaShifter shifter;
+    voc::dsp::PsolaAnalyzer analyzer;
+    voc::dsp::PsolaVoice leadVoice;
+    static constexpr int kChoirMax = 8;
+    static constexpr int kPoolSize = voc::dsp::HarmonyEngine::kSlots * kChoirMax;
+    static constexpr int kMaxActiveVoices = 32; // limite de CPU (harmonias x coro)
+    voc::dsp::PsolaVoice harmonyPool[kPoolSize];
+    Drift drift[kPoolSize];
+    uint32_t rngState = 0x9E3779B9u;
+
+    voc::dsp::HarmonyEngine harmonyEngine;
+    voc::dsp::HarmonyEngine::Settings harmonySettings;
+    voc::dsp::Arpeggiator arp;
+    std::array<int, voc::dsp::HarmonyEngine::kStrips> channelNote {};
+    std::array<float, voc::dsp::HarmonyEngine::kStrips> channelVel {};
+
+    // Valores do bloco
+    float harmonyAmount = 0.0f, leadGain = 1.0f, leadFormantRatio = 1.0f;
+    int choirSize = 1; float choirDetune = 0.0f, choirTimingMs = 0.0f, choirSpread = 0.0f;
+    int arpOctaves = 0, arpRateIdx = 3; voc::dsp::Arpeggiator::Direction arpDir {};
+    bool hostPlaying = false; double hostBpm = 120.0;
+    int arpNote = -1;
+    float lastDetectedMidi = 60.0f;
     voc::dsp::PitchCorrector corrector;
     voc::dsp::MidiNoteTracker midiNotes;
     voc::dsp::PitchCorrector::Settings correctorSettings;
@@ -97,7 +157,7 @@ private:
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> bypassFade; // 1 = processado, 0 = bypass
 
     static constexpr int kChunk = 64;
-    juce::HeapBlock<float> monoChunk, dryChunk[2];
+    juce::HeapBlock<float> monoChunk, leadChunk[2], harmChunk[2];
     double currentSampleRate = 48000.0;
     int lastRange = -1;
 

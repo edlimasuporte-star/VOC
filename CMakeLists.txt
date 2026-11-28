@@ -59,7 +59,9 @@ target_sources(VOC PRIVATE
     Source/PluginEditor.cpp
     Source/Parameters.cpp
     Source/dsp/PitchDetector.cpp
-    Source/dsp/PsolaShifter.cpp
+    Source/dsp/PsolaAnalyzer.cpp
+    Source/dsp/PsolaVoice.cpp
+    Source/dsp/HarmonyEngine.cpp
     Source/dsp/PitchCorrector.cpp
 )
 

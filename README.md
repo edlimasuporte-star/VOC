@@ -2,7 +2,7 @@
 
 Sintetizador / ressintetizador vocal em tempo real (VST3, AU, Standalone) para Windows 10/11 e macOS 11+ (Universal: Apple Silicon + Intel).
 
-> **Estado atual: fase 2 de 8** — detecção de pitch (YIN) e correção estilo Auto-Tune com KEY/SCALE, modo MIDI e Key Follow MIDI. Latência de 9 ms (432 amostras a 48 kHz). Harmonias, vocoder e a interface definitiva entram nas próximas fases.
+> **Estado atual: fase 3 de 8** — afinação estilo Auto-Tune (KEY/SCALE, modo MIDI, Key Follow) + harmonizador com 4 vozes (6 modos, coro, arpejador) e FORMANT. Latência de 9 ms (432 amostras a 48 kHz). Vocoder, efeitos e a interface definitiva entram nas próximas fases. A interface atual é provisória: o botão EDIT mostra a lista completa de parâmetros.
 
 ## Compilar
 
@@ -57,13 +57,42 @@ Assinatura e notarização no macOS são ativadas automaticamente quando estes s
 | `liveMode` | Engine Mode | Live / Studio | (algoritmo Studio entra na fase 5) |
 | `bypass` | Bypass | On / Off | Sem clique (crossfade de 10 ms), mantendo a latência |
 
+### Harmonizador (fase 3)
+
+| ID | Nome no host | Valores | Função |
+|---|---|---|---|
+| `harmony` | Harmony | 0–100 % | Macro HARMONY: volume das vozes de harmonia (0 = só afinação) |
+| `formant` | Formant | −12 a +12 st | Macro FORMANT da voz principal (criança ↔ gigante), sem mudar o pitch |
+| `leadLevel` | Lead Level | −60 (mudo) a +6 dB | Volume da voz principal afinada (mude para ter só a pilha de vozes) |
+| `harmonyMode` | Harmony Mode | Scale, Fixed, MIDI Poly, MIDI Channels, Chord, Chord MIDI | Como as notas das harmonias são escolhidas (ver abaixo) |
+| `chordRoot` / `chordType` | Chord Root / Chord Type | C…B / Major, Minor, 7, Maj7, Min7, Sus2, Sus4, Dim, Aug, Add9, Min9, Power | Acorde do modo Chord |
+| `chordVoicing` | Chord Voicing | Closed / Open | Vozes juntas ou abertas (alternadas uma oitava abaixo) |
+| `chordRegister` | Chord Register | −12 a +12 st | Desloca a região do acorde em relação à voz |
+| `harmonyGlide` | Harmony Glide | 0–1000 ms | Portamento entre notas das harmonias |
+| `harmonyFreeze` | Harmony Freeze | On / Off | Congela as notas atuais das harmonias |
+| `velocitySens` | Velocity Sensitivity | 0–100 % | Volume das vozes MIDI segue a força da nota |
+| `choirSize` | Choir Size | 1–8 | Vozes em uníssono por harmonia (coro) |
+| `choirDetune` / `choirTiming` / `choirSpread` | Choir Detune / Timing / Spread | 0–50 ct / 0–60 ms / 0–100 % | Variação de afinação, tempo e abertura estéreo do coro |
+| `arpMode` / `arpDirection` / `arpRate` | Arp / Arp Direction / Arp Rate | Off, 1–4 Oct / Up, Down, Up Down, Down Up / 1/4 … 1/32 | Arpejador sobre as notas MIDI (sincronizado ao BPM) |
+| `v1…v4On`, `Interval`, `Level`, `Pan`, `Octave`, `Detune`, `Formant`, `Humanize` | Voice N … | | Liga, intervalo (graus no modo Scale, semitons no Fixed), volume, pan, oitava, desafinação, formant e humanização de cada voz |
+
+**Modos de harmonia**
+- **Scale:** intervalos dentro da escala (2 = terça, 4 = quinta, 7 = oitava; negativos = abaixo). Acompanha a afinação da voz.
+- **Fixed:** intervalos fixos em semitons, em paralelo.
+- **MIDI Poly:** cada nota tocada vira uma voz (até 8). Com o arpejador ligado, toca as notas em sequência.
+- **MIDI Channels:** a voz N segue o canal MIDI N (1 a 4).
+- **Chord:** acorde fixo; as vozes ocupam as notas do acorde mais próximas da voz cantada.
+- **Chord MIDI:** igual ao Chord, mas o acorde vem das notas tocadas (troque o acorde pelo teclado ou por um clip MIDI).
+
+**Pilha de vozes tocada no teclado (som de coral sintético):** modo **MIDI Poly**, HARMONY em 100 %, Lead Level em −60 dB, Choir Size 3–4 e Humanize ~30 %. Mande uma faixa MIDI para o VOC (ver abaixo) e cante segurando acordes.
+
 `key` e `scale` são os dois primeiros parâmetros (aparecem no topo do device no Ableton) e usam IDs com versão, para que automações continuem válidas em atualizações.
 
 ## Uso no Ableton Live (afinação)
 
 - **Automação / clip envelope da tonalidade:** automatize `Key` e `Scale` na faixa (Arrangement) ou num clip envelope (Session). O host mostra os nomes ("C#", "Minor").
 - **MIDI Map:** Cmd/Ctrl+M, clique no parâmetro Key no device e gire um knob do controlador. Os 12 passos são respeitados.
-- **Modo MIDI (alvo pelo teclado):**
+- **Mandar MIDI para o VOC** (modo MIDI da afinação ou modos MIDI da harmonia):
   1. Coloque o VOC na faixa de áudio da voz.
   2. Crie uma faixa MIDI. Em *MIDI To*, escolha a faixa da voz e, no segundo menu, **VOC**.
   3. Arme/monitore a faixa MIDI e toque: a voz vai para as notas tocadas.
@@ -73,7 +102,7 @@ Assinatura e notarização no macOS são ativadas automaticamente quando estes s
 
 1. ✅ Esqueleto JUCE/CMake + CI
 2. ✅ Detecção de pitch + correção (KEY/SCALE, modo MIDI)
-3. Harmonizador (Scale/MIDI/Chord), 4 vozes
+3. ✅ Harmonizador (Scale/MIDI/Chord), 4 vozes
 4. Carrier synth + vocoder + formant + ruído
 5. Moduladores, efeitos, modo LIVE/STUDIO
 6. UI Vintage Rack + visualizador do capacete + knob KEY

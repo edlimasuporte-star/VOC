@@ -9,7 +9,7 @@ class VOCAudioProcessorEditor final : public juce::AudioProcessorEditor,
 {
 public:
     explicit VOCAudioProcessorEditor (VOCAudioProcessor&);
-    ~VOCAudioProcessorEditor() override = default;
+    ~VOCAudioProcessorEditor() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -34,9 +34,13 @@ private:
     void setupChoice (LabeledChoice&, const char* paramID, const juce::String& text);
 
     VOCAudioProcessor& processorRef;
+    juce::LookAndFeel_V4 mainLnf, advancedLnf; // tema proprio (nao altera o tema global do JUCE)
 
-    LabeledChoice keyBox, scaleBox, modeBox, rangeBox;
-    LabeledKnob retune, humanize, transpose, mix, output;
+    LabeledChoice keyBox, scaleBox, modeBox, harmonyModeBox;
+    LabeledKnob retune, harmony, formant, mix, output;
+    juce::TextButton editButton { "EDIT" };
+    std::unique_ptr<juce::GenericAudioProcessorEditor> advanced;
+    juce::Viewport advancedView;
     juce::ToggleButton bypassButton { "BYPASS" }, keyFollowButton { "KEY FOLLOW MIDI" };
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassAttachment, keyFollowAttachment;
 
