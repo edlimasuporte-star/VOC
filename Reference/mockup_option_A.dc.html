@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VOC — Option A Vintage Rack</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#c4501b}a:hover{color:#8f3a12}
+@keyframes floatA{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes glowA{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes barA{0%,100%{height:20%}50%{height:90%}}
+.astroA{animation:floatA 2.4s ease-in-out infinite}
+.visorA{animation:glowA 1.2s ease-in-out infinite}
+.spaceA{background:#080b14 url(/_blob/58e0f8c0464e596ec8ec65c717ae1c84) center/cover no-repeat}
+</style>
+</helmet>
+<div style="width:960px;height:560px;box-sizing:border-box;padding:20px 30px;display:flex;font-family:'DM Mono',monospace;background:radial-gradient(ellipse 60px 22px at 8% 30%, rgba(30,14,6,0.75), rgba(30,14,6,0) 70%), radial-gradient(ellipse 40px 16px at 95% 78%, rgba(30,14,6,0.7), rgba(30,14,6,0) 70%), radial-gradient(ellipse 50px 18px at 60% 3%, rgba(30,14,6,0.6), rgba(30,14,6,0) 70%), repeating-linear-gradient(92deg, rgba(0,0,0,0.18) 0 2px, rgba(0,0,0,0) 2px 9px, rgba(255,220,170,0.07) 9px 11px, rgba(0,0,0,0) 11px 23px), repeating-linear-gradient(88deg, rgba(0,0,0,0.12) 0 1px, rgba(0,0,0,0) 1px 17px), linear-gradient(90deg, #5a3218, #7a4826 30%, #5f361b 55%, #84502b 80%, #5a3218)">
+  <div style="flex:1;position:relative;background:radial-gradient(ellipse at 50% 40%, #f1e7d2 0%, #e6d8bb 70%, #d6c49f 100%);border-radius:4px;box-shadow:0 0 0 2px #2a1a10, 0 6px 14px rgba(0,0,0,0.55), inset 0 0 40px rgba(120,90,50,0.25);display:flex;flex-direction:column;padding:22px 30px;gap:16px;box-sizing:border-box">
+    <div style="position:absolute;left:9px;top:9px;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 35%, #d8d2c6, #6e675c);box-shadow:inset 0 0 0 1px #4a443b"></div>
+    <div style="position:absolute;right:9px;top:9px;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 35%, #d8d2c6, #6e675c);box-shadow:inset 0 0 0 1px #4a443b"></div>
+    <div style="position:absolute;left:9px;bottom:9px;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 35%, #d8d2c6, #6e675c);box-shadow:inset 0 0 0 1px #4a443b"></div>
+    <div style="position:absolute;right:9px;bottom:9px;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 35%, #d8d2c6, #6e675c);box-shadow:inset 0 0 0 1px #4a443b"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button aria-label="Bypass on/off" onClick="{{ toggle }}" style="width:30px;height:44px;border:none;background:transparent;padding:0;position:relative;cursor:pointer">
+          <span style="position:absolute;left:3px;top:14px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 35%, #e8e4dc, #7d776c);box-shadow:inset 0 0 0 2px #5a544a"></span>
+          <span style="position:absolute;left:12px;top:{{ leverTop }};width:6px;height:18px;border-radius:3px;background:linear-gradient(90deg, #8a8478, #f4f1ea, #8a8478)"></span>
+        </button>
+        <span style="width:14px;height:14px;border-radius:50%;background:{{ lamp }};box-shadow:0 0 8px {{ lamp }}, inset 0 0 0 2px #5a1a12"></span>
+        <span style="font-family:'Archivo Black',sans-serif;font-size:34px;letter-spacing:2px;color:#2a1a10;margin-left:4px">VOC</span>
+        <span style="font-size:11px;letter-spacing:2px;color:#6b5440">THEEDLIMA · VOCAL RESYNTH</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button aria-label="Previous preset" onClick="{{ prev }}" style="width:44px;height:44px;border-radius:6px;border:2px solid #2a1a10;background:transparent;font-size:18px;cursor:pointer;color:#2a1a10">‹</button>
+        <div style="width:240px;height:44px;background:#1d1610;border-radius:6px;box-shadow:inset 0 2px 6px rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:space-between;padding:0 14px;box-sizing:border-box">
+          <span style="font-size:11px;color:#e9a05e;letter-spacing:2px">{{ cat }}</span>
+          <span style="font-size:14px;color:#ffd7a8">{{ preset }}</span>
+        </div>
+        <button aria-label="Next preset" onClick="{{ next }}" style="width:44px;height:44px;border-radius:6px;border:2px solid #2a1a10;background:transparent;font-size:18px;cursor:pointer;color:#2a1a10">›</button>
+        <button onClick="{{ next }}" style="height:44px;padding:0 18px;border-radius:22px;border:none;background:#c4501b;color:#fff8ee;font-family:'Archivo Black',sans-serif;letter-spacing:2px;font-size:14px;cursor:pointer;box-shadow:0 3px 0 #7d300e">MIND</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:22px;flex:1">
+      <div class="spaceA" style="width:320px;border-radius:10px;border:6px solid #2a1a10;box-shadow:inset 0 0 24px rgba(0,0,0,0.8);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;padding-bottom:64px;box-sizing:border-box">
+        <div style="position:relative;width:270px;height:260px;transform:translateY({{ lift }});transition:transform 0.25s ease-out">
+          <img src="/_blob/94e316a9c5e142c222ec4fb03f909bfb" alt="Retro astronaut helmet visualizer" style="width:270px;height:260px;display:block;filter:drop-shadow(0 10px 14px rgba(0,0,0,0.6))">
+          <div style="position:absolute;left:96px;top:66px;width:160px;height:154px;border-radius:50%;background:radial-gradient(ellipse at 50% 50%, rgba(255,190,90,0.95) 0%, rgba(255,140,40,0.55) 45%, rgba(255,120,20,0) 75%);mix-blend-mode:screen;opacity:{{ glow }};transition:opacity 0.25s"></div>
+          <div style="position:absolute;left:96px;top:66px;width:160px;height:154px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;opacity:{{ keyOp }};transition:opacity 0.25s">
+            <span style="font-family:'DM Mono',monospace;font-weight:500;font-size:46px;line-height:1;color:#ffe2b0;text-shadow:0 0 12px rgba(255,170,60,0.9)">{{ keyName }}</span>
+            <span style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:3px;color:#ffd9a0;text-shadow:0 0 8px rgba(255,170,60,0.8)">{{ scaleName }}</span>
+          </div>
+        </div>
+        <div style="position:absolute;bottom:14px;left:16px;right:16px;height:52px;display:flex;align-items:center;gap:1px;border-top:1px solid rgba(255,215,168,0.12);border-bottom:1px solid rgba(255,215,168,0.12)">
+          <div style="position:absolute;left:0;right:0;top:25px;height:1px;background:rgba(233,119,47,0.35)"></div>
+          <sc-for list="{{ wave }}" as="w" hint-placeholder-count="68">
+            <div style="width:3px;flex-shrink:0;height:{{ w.h }};background:{{ w.c }};border-radius:1px"></div>
+          </sc-for>
+        </div>
+      </div>
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between">
+        <div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:4px">
+          <sc-for list="{{ knobs }}" as="k" hint-placeholder-count="4">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+              <div style="width:120px;height:120px;position:relative">
+                <sc-for list="{{ k.ticks }}" as="t" hint-placeholder-count="11">
+                  <span style="position:absolute;left:{{ t.x }};top:{{ t.y }};width:14px;text-align:center;font-size:11px;line-height:12px;font-weight:500;color:{{ t.c }}">{{ t.n }}</span>
+                </sc-for>
+                <svg width="84" height="84" viewBox="-50 -50 100 100" aria-hidden="true" style="position:absolute;left:18px;top:18px;filter:drop-shadow(2px 5px 3px rgba(40,20,5,0.55));transform:rotate({{ k.rot }})">
+                  <path d="{{ k.path }}" fill="#1f1b18" stroke="#3b342e" stroke-width="2"/>
+                  <circle r="29" fill="#2c2723" stroke="#0f0d0b" stroke-width="2"/>
+                  <ellipse cx="-9" cy="-11" rx="14" ry="9" fill="#ffffff" opacity="0.08"/>
+                  <rect x="-2.5" y="-47" width="5" height="20" rx="2" fill="#f4efe6"/>
+                  <circle cx="0" cy="38" r="3" fill="#b8322a"/>
+                </svg>
+              </div>
+              <span style="font-size:12px;letter-spacing:2px;color:#2a1a10;font-weight:500">{{ k.label }}</span>
+              <span style="font-size:11px;color:#6b5440">{{ k.val }}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:2px">
+            <button aria-label="Key: {{ keyName }}. Click for next key" onClick="{{ nextKey }}" style="width:120px;height:120px;position:relative;border:none;background:transparent;padding:0;cursor:pointer">
+              <sc-for list="{{ keyTicks }}" as="t" hint-placeholder-count="12">
+                <span style="position:absolute;left:{{ t.x }};top:{{ t.y }};width:20px;text-align:center;font-family:'DM Mono',monospace;font-size:10px;line-height:12px;font-weight:500;color:{{ t.c }}">{{ t.n }}</span>
+              </sc-for>
+              <svg width="70" height="70" viewBox="-50 -50 100 100" aria-hidden="true" style="position:absolute;left:25px;top:25px;filter:drop-shadow(2px 5px 3px rgba(40,20,5,0.55));transform:rotate({{ keyRot }});transition:transform 0.2s">
+                <path d="{{ knobPath }}" fill="#1f1b18" stroke="#3b342e" stroke-width="2"/>
+                <circle r="29" fill="#2c2723" stroke="#0f0d0b" stroke-width="2"/>
+                <ellipse cx="-9" cy="-11" rx="14" ry="9" fill="#ffffff" opacity="0.08"/>
+                <rect x="-2.5" y="-47" width="5" height="20" rx="2" fill="#e9772f"/>
+              </svg>
+            </button>
+            <span style="font-size:12px;letter-spacing:2px;color:#2a1a10;font-weight:500">KEY</span>
+          </div>
+          <div style="display:grid;grid-template-columns:52px 60px 60px;gap:8px;align-items:center">
+            <span style="font-size:11px;letter-spacing:2px;color:#6b5440">SCALE</span>
+            <button onClick="{{ setMaj }}" style="height:40px;border-radius:6px;font-family:inherit;font-size:12px;letter-spacing:1px;cursor:pointer;border:2px solid #2a1a10;background:{{ majBg }};color:{{ majFg }}">MAJ</button>
+            <button onClick="{{ setMin }}" style="height:40px;border-radius:6px;font-family:inherit;font-size:12px;letter-spacing:1px;cursor:pointer;border:2px solid #2a1a10;background:{{ minBg }};color:{{ minFg }}">MIN</button>
+            <span style="font-size:11px;letter-spacing:2px;color:#6b5440">MODE</span>
+            <button style="height:40px;border-radius:6px;border:2px solid #2a1a10;background:#2a1a10;color:#ffd7a8;font-family:inherit;font-size:12px;letter-spacing:1px">AUTO</button>
+            <button style="height:40px;border-radius:6px;border:2px solid #2a1a10;background:transparent;color:#2a1a10;font-family:inherit;font-size:12px;letter-spacing:1px">MIDI</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-left:auto">
+            <button style="height:40px;padding:0 14px;border-radius:6px;border:2px solid #2a1a10;background:transparent;color:#2a1a10;font-family:inherit;font-size:12px;letter-spacing:1px">SAVE</button>
+            <button style="height:40px;padding:0 14px;border-radius:6px;border:2px solid #2a1a10;background:transparent;color:#2a1a10;font-family:inherit;font-size:12px;letter-spacing:1px">EDIT ▾</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":560}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { i: 0, on: true, f: 0, key: 1, minor: true, hist: [] }; }
+  componentDidMount(){ this.timer = setInterval(() => this.tick(), 140); }
+  tick(){
+    const f = this.state.f + 1;
+    const seq = [0,0,1,1,1,1,1,1,0,1,1,1,1,1,0,0];
+    const sing = this.state.on && seq[Math.floor(f / 3) % seq.length] === 1;
+    const lvl = sing ? 0.3 + 0.65 * Math.abs(Math.sin(f * 0.7) * Math.sin(f * 0.23 + 1)) : (this.state.on ? 0.03 : 0);
+    const hist = this.state.hist.concat([lvl]).slice(-68);
+    this.setState({ f, hist });
+  }
+  componentWillUnmount(){ clearInterval(this.timer); }
+  renderVals() {
+    const list = [['POP','Glass Choir'],['ALT','Woods Stack'],['INDIE','Folk Ghost'],['ELECTRONIC','Robot Gospel']];
+    const cur = list[this.state.i % list.length];
+    const step = (d) => () => this.setState({ i: (this.state.i + d + list.length) % list.length });
+    const pt = (deg, r) => { const a = deg * Math.PI / 180; return (r * Math.sin(a)).toFixed(1) + ' ' + (-r * Math.cos(a)).toFixed(1); };
+    let path = 'M ' + pt(-15, 40);
+    for (let i = 0; i < 12; i++) path += ' Q ' + pt(i * 30, 54) + ' ' + pt(i * 30 + 15, 40);
+    path += ' Z';
+    const mk = (label, val, v) => ({
+      label, val, path, rot: (-150 + v * 30) + 'deg',
+      ticks: Array.from({ length: 11 }, (_, n) => {
+        const a = (-150 + n * 30) * Math.PI / 180;
+        return { n: String(n), x: (60 + 53 * Math.sin(a) - 7).toFixed(1) + 'px', y: (60 - 53 * Math.cos(a) - 6).toFixed(1) + 'px', c: n === v ? '#c4501b' : '#5a4636' };
+      })
+    });
+    const keys = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+    const seq = [0,0,1,1,1,1,1,1,0,1,1,1,1,1,0,0];
+    const singing = this.state.on && seq[Math.floor(this.state.f / 3) % seq.length] === 1;
+    const k = this.state.key, mi = this.state.minor;
+    return {
+      keyName: keys[k], scaleName: mi ? 'MINOR' : 'MAJOR',
+      glow: singing ? '0.9' : '0', keyOp: this.state.on ? (singing ? '1' : '0.35') : '0',
+      lift: singing ? '-6px' : '0px',
+      wave: this.state.hist.map((v, n, arr) => ({ h: Math.max(2, Math.round(v * 50)) + 'px', c: n === arr.length - 1 ? '#ffd7a8' : (v > 0.75 ? '#ff9a4a' : '#e9772f') })),
+      knobPath: path, keyRot: (k * 30) + 'deg',
+      nextKey: () => this.setState({ key: (this.state.key + 1) % 12 }),
+      setMaj: () => this.setState({ minor: false }), setMin: () => this.setState({ minor: true }),
+      majBg: mi ? 'transparent' : '#2a1a10', majFg: mi ? '#2a1a10' : '#ffd7a8',
+      minBg: mi ? '#2a1a10' : 'transparent', minFg: mi ? '#ffd7a8' : '#2a1a10',
+      keyTicks: keys.map((n, i) => { const a = i * 30 * Math.PI / 180; return { n, x: (60 + 52 * Math.sin(a) - 10).toFixed(1) + 'px', y: (60 - 52 * Math.cos(a) - 6).toFixed(1) + 'px', c: i === k ? '#c4501b' : '#5a4636' }; }),
+      cat: cur[0], preset: cur[1], next: step(1), prev: step(-1),
+      toggle: () => this.setState({ on: !this.state.on }),
+      lamp: this.state.on ? '#e0321f' : '#5a2a22',
+      leverTop: this.state.on ? '6px' : '22px',
+      knobs: [
+        mk('TUNE', 'SPEED 0 ms', 9),
+        mk('HARMONY', '4 VOICES', 6),
+        mk('FORMANT', '-2 ST', 4),
+        mk('MIX', '78%', 8)
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

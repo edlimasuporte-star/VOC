@@ -1,0 +1,148 @@
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  BUILD_TYPE: Release
+  PLUGINVAL_VERSION: v1.0.4
+  APPLE_DEVELOPER_ID: ${{ secrets.APPLE_DEVELOPER_ID }}
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS (Universal)
+            os: macos-latest
+            pluginval_zip: pluginval_macOS.zip
+          - name: Windows (MSVC x64)
+            os: windows-latest
+            pluginval_zip: pluginval_Windows.zip
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache JUCE
+        uses: actions/cache@v4
+        with:
+          path: build/_deps
+          key: deps-${{ runner.os }}-${{ hashFiles('CMakeLists.txt') }}
+
+      - name: Configure
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" == "Windows" ]; then
+            cmake -B build -G "Visual Studio 17 2022" -A x64
+          else
+            cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          fi
+
+      - name: Build
+        shell: bash
+        run: cmake --build build --config $BUILD_TYPE --parallel 4
+
+      - name: Unit tests
+        shell: bash
+        run: ctest --test-dir build -C $BUILD_TYPE --output-on-failure
+
+      - name: Locate artefacts
+        id: art
+        shell: bash
+        run: |
+          ART=build/VOC_artefacts/$BUILD_TYPE
+          echo "dir=$ART" >> $GITHUB_OUTPUT
+          ls -R "$ART" | head -50
+          if [ "$RUNNER_OS" == "macOS" ]; then
+            lipo -info "$ART/VST3/VOC.vst3/Contents/MacOS/VOC"
+          fi
+
+      # ---------- Assinatura/notarizacao macOS (so roda se os secrets existirem)
+      - name: Codesign & notarize (macOS)
+        if: runner.os == 'macOS' && env.APPLE_DEVELOPER_ID != ''
+        shell: bash
+        env:
+          APPLE_DEVELOPER_ID: ${{ secrets.APPLE_DEVELOPER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_CERT_P12: ${{ secrets.APPLE_CERT_P12 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+        run: |
+          KEYCHAIN=build.keychain
+          echo "$APPLE_CERT_P12" | base64 --decode > cert.p12
+          security create-keychain -p ci $KEYCHAIN
+          security default-keychain -s $KEYCHAIN
+          security unlock-keychain -p ci $KEYCHAIN
+          security import cert.p12 -k $KEYCHAIN -P "$APPLE_CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k ci $KEYCHAIN
+          ART="${{ steps.art.outputs.dir }}"
+          for b in "$ART/VST3/VOC.vst3" "$ART/AU/VOC.component" "$ART/Standalone/VOC.app"; do
+            codesign --force --deep --options runtime --timestamp --sign "$APPLE_DEVELOPER_ID" "$b"
+            ditto -c -k --keepParent "$b" notarize.zip
+            xcrun notarytool submit notarize.zip --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
+            xcrun stapler staple "$b"
+          done
+
+      # ---------- pluginval (nivel 8)
+      - name: pluginval
+        shell: bash
+        run: |
+          curl -sSL -o pluginval.zip "https://github.com/Tracktion/pluginval/releases/download/${PLUGINVAL_VERSION}/${{ matrix.pluginval_zip }}"
+          7z x pluginval.zip -opluginval > /dev/null
+          ART="${{ steps.art.outputs.dir }}"
+          if [ "$RUNNER_OS" == "Windows" ]; then
+            PV=pluginval/pluginval.exe
+          else
+            PV=pluginval/pluginval.app/Contents/MacOS/pluginval
+          fi
+          "$PV" --strictness-level 8 --validate-in-process --timeout-ms 600000 "$ART/VST3/VOC.vst3"
+
+      - name: auval (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "${{ steps.art.outputs.dir }}/AU/VOC.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 3
+          auval -strict -v aumf Voc1 Thed
+
+      - name: Package
+        shell: bash
+        run: |
+          ART="${{ steps.art.outputs.dir }}"
+          mkdir -p dist
+          if [ "$RUNNER_OS" == "Windows" ]; then
+            7z a dist/VOC-Windows.zip "./$ART/VST3/VOC.vst3" "./$ART/Standalone/VOC.exe"
+          else
+            ditto -c -k --keepParent "$ART/VST3/VOC.vst3" dist/VOC-macOS-VST3.zip
+            ditto -c -k --keepParent "$ART/AU/VOC.component" dist/VOC-macOS-AU.zip
+            ditto -c -k --keepParent "$ART/Standalone/VOC.app" dist/VOC-macOS-Standalone.zip
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VOC-${{ runner.os }}
+          path: dist/*
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/**/*
