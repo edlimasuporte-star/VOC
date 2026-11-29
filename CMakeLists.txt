@@ -54,6 +54,19 @@ juce_add_plugin(VOC
 
 juce_generate_juce_header(VOC)
 
+# macOS (builds fora do Xcode): o JUCE gera o moduleinfo.json do VST3 depois de assinar o pacote,
+# o que invalida a assinatura e faz o Ableton recusar o plugin. Re-assina (ad-hoc) ao final.
+if(APPLE AND NOT CMAKE_GENERATOR STREQUAL "Xcode")
+    foreach(fmt IN ITEMS VST3 AU Standalone)
+        if(TARGET VOC_${fmt})
+            add_custom_command(TARGET VOC_${fmt} POST_BUILD
+                COMMAND codesign --force --sign - "$<TARGET_BUNDLE_DIR:VOC_${fmt}>"
+                COMMENT "Re-signing VOC ${fmt} (ad-hoc)"
+                VERBATIM)
+        endif()
+    endforeach()
+endif()
+
 file(GLOB VOC_FACTORY_PRESETS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/Source/presets/factory/*.xml)
 
 # Arte, fontes e presets de fabrica embutidos (fontes DM Mono e Archivo Black: SIL Open Font License)
