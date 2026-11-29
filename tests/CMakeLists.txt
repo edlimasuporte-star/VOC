@@ -3,6 +3,7 @@ add_executable(VOCTests
     ProcessorTests.cpp
     PitchTests.cpp
     HarmonyTests.cpp
+    VocoderTests.cpp
 )
 
 target_compile_features(VOCTests PRIVATE cxx_std_20)

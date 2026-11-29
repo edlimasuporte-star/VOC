@@ -32,6 +32,19 @@ struct Biquad
         a2 = (float) ((1.0 - alpha) / a0);
     }
 
+    /** Passa-banda com ganho 0 dB no centro. */
+    void setBandPass (double sr, double freq, double q) noexcept
+    {
+        const double w = 2.0 * 3.14159265358979323846 * freq / sr;
+        const double c = std::cos (w), alpha = std::sin (w) / (2.0 * q);
+        const double a0 = 1.0 + alpha;
+        b0 = (float) (alpha / a0);
+        b1 = 0.0f;
+        b2 = (float) (-alpha / a0);
+        a1 = (float) (-2.0 * c / a0);
+        a2 = (float) ((1.0 - alpha) / a0);
+    }
+
     void setHighPass (double sr, double freq, double q) noexcept
     {
         const double w = 2.0 * 3.14159265358979323846 * freq / sr;

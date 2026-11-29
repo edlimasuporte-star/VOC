@@ -62,6 +62,8 @@ target_sources(VOC PRIVATE
     Source/dsp/PsolaAnalyzer.cpp
     Source/dsp/PsolaVoice.cpp
     Source/dsp/HarmonyEngine.cpp
+    Source/dsp/CarrierSynth.cpp
+    Source/dsp/Vocoder.cpp
     Source/dsp/PitchCorrector.cpp
 )
 

@@ -25,6 +25,36 @@ const juce::StringArray& chordTypeNames()
     return names;
 }
 
+const juce::StringArray& waveNames()
+{
+    static const juce::StringArray names { "Saw", "Square", "Pulse", "Triangle", "Sine", "Supersaw" };
+    return names;
+}
+
+const juce::StringArray& vocoderStyleNames()
+{
+    static const juce::StringArray names { "Classic", "Bright", "Smooth", "Talk Box" };
+    return names;
+}
+
+const juce::StringArray& synthNotesNames()
+{
+    static const juce::StringArray names { "Auto", "Voice", "MIDI", "Voice + Harmony" };
+    return names;
+}
+
+const juce::StringArray& vocoderBandNames()
+{
+    static const juce::StringArray names { "16", "20", "24", "32", "40" };
+    return names;
+}
+
+int vocoderBandCount (int index)
+{
+    static constexpr int counts[] { 16, 20, 24, 32, 40 };
+    return counts[juce::jlimit (0, 4, index)];
+}
+
 const juce::StringArray& keyNames()
 {
     static const juce::StringArray names { "C", "C#", "D", "D#", "E", "F",
@@ -173,6 +203,70 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
                                                           NormalisableRange<float> (0.0f, 100.0f, 0.1f), 30.0f,
                                                           AudioParameterFloatAttributes().withLabel ("%")));
     }
+
+    // ---- Vocoder / carrier synth
+    auto pct = [&] (const char* id, const String& name, float def)
+    {
+        layout.add (std::make_unique<AudioParameterFloat> (pid (id), name, NormalisableRange<float> (0.0f, 100.0f, 0.1f), def,
+                                                          AudioParameterFloatAttributes().withLabel ("%")));
+    };
+    auto db = [&] (const char* id, const String& name, float lo, float hi, float def)
+    {
+        layout.add (std::make_unique<AudioParameterFloat> (pid (id), name, NormalisableRange<float> (lo, hi, 0.1f), def,
+                                                          AudioParameterFloatAttributes().withLabel ("dB")));
+    };
+    auto ms = [&] (const char* id, const String& name, float lo, float hi, float centre, float def)
+    {
+        NormalisableRange<float> r (lo, hi, 0.01f);
+        r.setSkewForCentre (centre);
+        layout.add (std::make_unique<AudioParameterFloat> (pid (id), name, r, def,
+                                                          AudioParameterFloatAttributes().withLabel ("ms")));
+    };
+
+    pct (ParamIDs::vocoder, "Vocoder", 0.0f);
+    layout.add (std::make_unique<AudioParameterChoice> (pid (ParamIDs::vocoderStyle), "Vocoder Style", vocoderStyleNames(), 0));
+    layout.add (std::make_unique<AudioParameterChoice> (pid (ParamIDs::carrierSource), "Carrier Source", StringArray { "Synth", "Sidechain" }, 0));
+    layout.add (std::make_unique<AudioParameterChoice> (pid (ParamIDs::synthNotes), "Synth Notes", synthNotesNames(), 0));
+    layout.add (std::make_unique<AudioParameterChoice> (pid (ParamIDs::vocoderBands), "Vocoder Bands", vocoderBandNames(), 3));
+    ms (ParamIDs::vocoderAttack, "Vocoder Attack", 0.5f, 50.0f, 6.0f, 4.0f);
+    ms (ParamIDs::vocoderRelease, "Vocoder Release", 5.0f, 500.0f, 60.0f, 40.0f);
+    pct (ParamIDs::vocoderEmphasis, "Vocoder Emphasis", 30.0f);
+    layout.add (std::make_unique<AudioParameterFloat> (pid (ParamIDs::vocoderDynamics), "Vocoder Dynamics",
+                                                      NormalisableRange<float> (0.0f, 200.0f, 0.1f), 100.0f,
+                                                      AudioParameterFloatAttributes().withLabel ("%")));
+    pct (ParamIDs::sibilance, "Sibilance", 50.0f);
+    layout.add (std::make_unique<AudioParameterChoice> (pid (ParamIDs::sibilanceMode), "Sibilance Mode", StringArray { "Blend", "Exclusive" }, 0));
+
+    layout.add (std::make_unique<AudioParameterChoice> (pid (ParamIDs::osc1Wave), "Osc 1 Wave", waveNames(), 0));
+    layout.add (std::make_unique<AudioParameterInt> (pid (ParamIDs::osc1Octave), "Osc 1 Octave", -2, 2, 0));
+    db (ParamIDs::osc1Level, "Osc 1 Level", -60.0f, 0.0f, 0.0f);
+    layout.add (std::make_unique<AudioParameterChoice> (pid (ParamIDs::osc2Wave), "Osc 2 Wave", waveNames(), 0));
+    layout.add (std::make_unique<AudioParameterInt> (pid (ParamIDs::osc2Octave), "Osc 2 Octave", -2, 2, 0));
+    layout.add (std::make_unique<AudioParameterInt> (pid (ParamIDs::osc2Semi), "Osc 2 Semitone", -12, 12, 0,
+                                                    AudioParameterIntAttributes().withLabel ("st")));
+    layout.add (std::make_unique<AudioParameterFloat> (pid (ParamIDs::osc2Fine), "Osc 2 Fine",
+                                                      NormalisableRange<float> (-50.0f, 50.0f, 0.1f), 8.0f,
+                                                      AudioParameterFloatAttributes().withLabel ("ct")));
+    db (ParamIDs::osc2Level, "Osc 2 Level", -60.0f, 0.0f, -6.0f);
+    layout.add (std::make_unique<AudioParameterFloat> (pid (ParamIDs::pulseWidth), "Pulse Width",
+                                                      NormalisableRange<float> (5.0f, 95.0f, 0.1f), 50.0f,
+                                                      AudioParameterFloatAttributes().withLabel ("%")));
+    layout.add (std::make_unique<AudioParameterInt> (pid (ParamIDs::unison), "Unison", 1, 7, 1));
+    layout.add (std::make_unique<AudioParameterFloat> (pid (ParamIDs::unisonDetune), "Unison Detune",
+                                                      NormalisableRange<float> (0.0f, 100.0f, 0.1f), 20.0f,
+                                                      AudioParameterFloatAttributes().withLabel ("ct")));
+    pct (ParamIDs::unisonSpread, "Unison Spread", 50.0f);
+    db (ParamIDs::subLevel, "Sub Level", -60.0f, 0.0f, -60.0f);
+    db (ParamIDs::noiseLevel, "Noise Level", -60.0f, 0.0f, -24.0f);
+    layout.add (std::make_unique<AudioParameterFloat> (pid (ParamIDs::noiseColor), "Noise Color",
+                                                      NormalisableRange<float> (-100.0f, 100.0f, 1.0f), 30.0f));
+    pct (ParamIDs::synthTone, "Synth Tone", 100.0f);
+    ms (ParamIDs::synthAttack, "Synth Attack", 0.5f, 500.0f, 30.0f, 5.0f);
+    ms (ParamIDs::synthRelease, "Synth Release", 5.0f, 2000.0f, 200.0f, 80.0f);
+    ms (ParamIDs::portamento, "Portamento", 0.0f, 1000.0f, 120.0f, 0.0f);
+    layout.add (std::make_unique<AudioParameterChoice> (pid (ParamIDs::portaMode), "Portamento Mode", StringArray { "Always", "Legato" }, 0));
+    layout.add (std::make_unique<AudioParameterInt> (pid (ParamIDs::bendRange), "Pitch Bend Range", 0, 24, 2,
+                                                    AudioParameterIntAttributes().withLabel ("st")));
 
     layout.add (std::make_unique<AudioParameterFloat> (
         pid (ParamIDs::mix), "Mix", NormalisableRange<float> (0.0f, 100.0f, 0.1f), 100.0f,

@@ -64,6 +64,7 @@ public:
             juce::AudioProcessor::BusesLayout layout;
             layout.inputBuses.add (juce::AudioChannelSet::mono());
             layout.outputBuses.add (juce::AudioChannelSet::stereo());
+            layout.inputBuses.add (juce::AudioChannelSet::disabled()); // sidechain
             expect (p.setBusesLayout (layout));
             p.prepareToPlay (sr, 2048);
 

@@ -47,6 +47,40 @@ namespace ParamIDs
     inline constexpr const char* arpDirection  = "arpDirection";
     inline constexpr const char* arpRate       = "arpRate";
 
+    // Vocoder / carrier synth (fase 4)
+    inline constexpr const char* vocoder         = "vocoder";        // quantidade do vocoder na mistura
+    inline constexpr const char* vocoderStyle    = "vocoderStyle";   // Classic, Bright, Smooth, Talk Box
+    inline constexpr const char* carrierSource   = "carrierSource";  // Synth / Sidechain
+    inline constexpr const char* synthNotes      = "synthNotes";     // Auto, Voice, MIDI, Voice + Harmony
+    inline constexpr const char* vocoderBands    = "vocoderBands";
+    inline constexpr const char* vocoderAttack   = "vocoderAttack";
+    inline constexpr const char* vocoderRelease  = "vocoderRelease";
+    inline constexpr const char* vocoderEmphasis = "vocoderEmphasis";
+    inline constexpr const char* vocoderDynamics = "vocoderDynamics";
+    inline constexpr const char* sibilance       = "sibilance";
+    inline constexpr const char* sibilanceMode   = "sibilanceMode";  // Blend / Exclusive
+    inline constexpr const char* osc1Wave   = "osc1Wave";
+    inline constexpr const char* osc1Octave = "osc1Octave";
+    inline constexpr const char* osc1Level  = "osc1Level";
+    inline constexpr const char* osc2Wave   = "osc2Wave";
+    inline constexpr const char* osc2Octave = "osc2Octave";
+    inline constexpr const char* osc2Semi   = "osc2Semi";
+    inline constexpr const char* osc2Fine   = "osc2Fine";
+    inline constexpr const char* osc2Level  = "osc2Level";
+    inline constexpr const char* pulseWidth = "pulseWidth";
+    inline constexpr const char* unison       = "unison";
+    inline constexpr const char* unisonDetune = "unisonDetune";
+    inline constexpr const char* unisonSpread = "unisonSpread";
+    inline constexpr const char* subLevel   = "subLevel";
+    inline constexpr const char* noiseLevel = "noiseLevel";
+    inline constexpr const char* noiseColor = "noiseColor";
+    inline constexpr const char* synthTone    = "synthTone";
+    inline constexpr const char* synthAttack  = "synthAttack";
+    inline constexpr const char* synthRelease = "synthRelease";
+    inline constexpr const char* portamento   = "portamento";
+    inline constexpr const char* portaMode    = "portaMode";      // Always / Legato
+    inline constexpr const char* bendRange    = "bendRange";
+
     // Saida
     inline constexpr const char* mix        = "mix";
     inline constexpr const char* outputGain = "output";
@@ -66,6 +100,11 @@ const juce::StringArray& scaleNames();
 const juce::StringArray& vocalRangeNames();
 const juce::StringArray& harmonyModeNames();
 const juce::StringArray& chordTypeNames();
+const juce::StringArray& waveNames();
+const juce::StringArray& vocoderStyleNames();
+const juce::StringArray& synthNotesNames();
+const juce::StringArray& vocoderBandNames();
+int vocoderBandCount (int index);
 
 /** Faixa de busca do detector (Hz) para cada opcao de vocalRange. */
 std::pair<float, float> vocalRangeHz (int index);

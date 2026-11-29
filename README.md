@@ -2,7 +2,7 @@
 
 Sintetizador / ressintetizador vocal em tempo real (VST3, AU, Standalone) para Windows 10/11 e macOS 11+ (Universal: Apple Silicon + Intel).
 
-> **Estado atual: fase 3 de 8** — afinação estilo Auto-Tune (KEY/SCALE, modo MIDI, Key Follow) + harmonizador com 4 vozes (6 modos, coro, arpejador) e FORMANT. Latência de 9 ms (432 amostras a 48 kHz). Vocoder, efeitos e a interface definitiva entram nas próximas fases. A interface atual é provisória: o botão EDIT mostra a lista completa de parâmetros.
+> **Estado atual: fase 4 de 8** — afinação estilo Auto-Tune (KEY/SCALE, modo MIDI, Key Follow), harmonizador com 4 vozes (6 modos, coro, arpejador), FORMANT e **vocoder com carrier synth** (4 estilos, incluindo Talk Box por LPC, sidechain, sibilância e ruído). Latência de 9 ms (432 amostras a 48 kHz). Moduladores, efeitos e a interface definitiva entram nas próximas fases. A interface atual é provisória: o botão EDIT mostra a lista completa de parâmetros.
 
 ## Compilar
 
@@ -86,6 +86,38 @@ Assinatura e notarização no macOS são ativadas automaticamente quando estes s
 
 **Pilha de vozes tocada no teclado (som de coral sintético):** modo **MIDI Poly**, HARMONY em 100 %, Lead Level em −60 dB, Choir Size 3–4 e Humanize ~30 %. Mande uma faixa MIDI para o VOC (ver abaixo) e cante segurando acordes.
 
+### Vocoder e carrier synth (fase 4)
+
+| ID | Nome no host | Valores | Função |
+|---|---|---|---|
+| `vocoder` | Vocoder | 0–100 % | Quantidade do vocoder na mistura (0 = desligado, sem custo de CPU) |
+| `vocoderStyle` | Vocoder Style | Classic, Bright, Smooth, Talk Box | Classic/Bright/Smooth: banco de bandas (normal, mais estreito e agudo, mais largo e suave). **Talk Box**: filtro de formantes por predição linear (LPC), som "falado" de talk box |
+| `carrierSource` | Carrier Source | Synth / Sidechain | Carrier interno ou um instrumento na entrada sidechain (se o sidechain não estiver conectado, usa o synth) |
+| `synthNotes` | Synth Notes | Auto, Voice, MIDI, Voice + Harmony | **Auto:** toca as notas MIDI quando houver, senão segue a voz afinada. **Voice:** segue a voz afinada (com TUNE em 0 = robô clássico). **MIDI:** só o teclado (polifônico, até 10 notas). **Voice + Harmony:** voz + notas das harmonias (acorde vocoderizado, mesmo com HARMONY em 0) |
+| `vocoderBands` | Vocoder Bands | 16, 20, 24, 32, 40 | Número de bandas (estilos de banda) |
+| `vocoderAttack` / `vocoderRelease` | Vocoder Attack / Release | 0,5–50 ms / 5–500 ms | Velocidade dos envelopes das bandas |
+| `vocoderEmphasis` | Vocoder Emphasis | 0–100 % | Realce de agudos (até +12 dB): mais inteligível |
+| `vocoderDynamics` | Vocoder Dynamics | 0–200 % | 100 % segue a voz; menos comprime, mais expande |
+| `sibilance` / `sibilanceMode` | Sibilance / Sibilance Mode | 0–100 % / Blend, Exclusive | Deixa passar os "s" e "ch" da voz original. Exclusive corta o synth nesses trechos |
+| `osc1Wave`, `osc1Octave`, `osc1Level` | Osc 1 … | Saw, Square, Pulse, Triangle, Sine, Supersaw / −2…+2 / dB | Oscilador 1 |
+| `osc2Wave`, `osc2Octave`, `osc2Semi`, `osc2Fine`, `osc2Level` | Osc 2 … | idem + semitom e fine (ct) | Oscilador 2 (padrão: serra +8 ct, −6 dB, som encorpado) |
+| `pulseWidth` | Pulse Width | 5–95 % | Largura da onda Pulse |
+| `unison`, `unisonDetune`, `unisonSpread` | Unison … | 1–7 / 0–100 ct / 0–100 % | Vozes por oscilador, desafinação e abertura estéreo (Supersaw sempre usa 7) |
+| `subLevel` | Sub Level | dB | Sub-oscilador (quadrada uma oitava abaixo) |
+| `noiseLevel` / `noiseColor` | Noise Level / Noise Color | dB / −100 (escuro) … +100 (brilhante) | Ruído no carrier: dá consoantes e ar ao vocoder |
+| `synthTone` | Synth Tone | 0–100 % | Filtro passa-baixa do carrier (100 % = aberto) |
+| `synthAttack` / `synthRelease` | Synth Attack / Release | ms | Envelope das notas do synth |
+| `portamento` / `portaMode` | Portamento / Portamento Mode | 0–1000 ms / Always, Legato | Glide entre notas |
+| `bendRange` | Pitch Bend Range | 0–24 st | Alcance do pitch bend do MIDI |
+
+O macro **FORMANT** também move os formantes do vocoder (voz de criança ↔ gigante sem mudar as notas do synth).
+
+**Receitas rápidas**
+- **Robô clássico:** TUNE 0, VOCODER 100 %, Lead Level −60 dB, Synth Notes *Voice*, Osc 1 Saw.
+- **Vocoder de teclado:** Synth Notes *MIDI*, VOCODER 100 %, Lead Level −60 dB; mande uma faixa MIDI para o VOC e toque acordes enquanto canta.
+- **Talk box com instrumento:** Vocoder Style *Talk Box*, Carrier Source *Sidechain*; no Ableton, no device do VOC escolha a faixa do synth/guitarra em *Sidechain*.
+- **Coral sintético:** Synth Notes *Voice + Harmony*, Harmony Mode *Scale*, vozes 1–4 ligadas, VOCODER 100 %, HARMONY 0–30 %, Osc 1 Supersaw.
+
 `key` e `scale` são os dois primeiros parâmetros (aparecem no topo do device no Ableton) e usam IDs com versão, para que automações continuem válidas em atualizações.
 
 ## Uso no Ableton Live (afinação)
@@ -103,7 +135,7 @@ Assinatura e notarização no macOS são ativadas automaticamente quando estes s
 1. ✅ Esqueleto JUCE/CMake + CI
 2. ✅ Detecção de pitch + correção (KEY/SCALE, modo MIDI)
 3. ✅ Harmonizador (Scale/MIDI/Chord), 4 vozes
-4. Carrier synth + vocoder + formant + ruído
+4. ✅ Carrier synth + vocoder + formant + ruído
 5. Moduladores, efeitos, modo LIVE/STUDIO
 6. UI Vintage Rack + visualizador do capacete + knob KEY
 7. Presets de fábrica, gerenciador e botão MIND

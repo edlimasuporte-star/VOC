@@ -10,6 +10,8 @@
 #include "dsp/Arpeggiator.h"
 #include "dsp/PitchCorrector.h"
 #include "dsp/MidiNoteTracker.h"
+#include "dsp/CarrierSynth.h"
+#include "dsp/Vocoder.h"
 
 class VOCAudioProcessor final : public juce::AudioProcessor,
                                 private juce::Timer
@@ -69,9 +71,11 @@ public:
 private:
     void timerCallback() override;
     void handleMidi (const juce::MidiMessage& m) noexcept;
-    void processChunk (juce::AudioBuffer<float>& buffer, int start, int n, int channels, double chunkPpq);
+    void processChunk (juce::AudioBuffer<float>& buffer, int start, int n, int mainInputs, int scOffset, int scChannels, double chunkPpq);
     void readBlockParameters();
     void updateHarmonyVoices (int n);
+    void renderVocoder (const juce::AudioBuffer<float>& buffer, int start, int n, int scOffset, int scChannels);
+    void updateSynthNotes();
 
     // Deriva aleatoria suave (humanize/coro), uma por voz do pool
     struct Drift
@@ -121,6 +125,22 @@ private:
         std::atomic<float>* formant = nullptr; std::atomic<float>* humanize = nullptr;
     };
     VoiceParams voiceParams[voc::kNumHarmonyVoices];
+    struct SynthParams
+    {
+        std::atomic<float>* vocoder = nullptr; std::atomic<float>* style = nullptr;
+        std::atomic<float>* carrier = nullptr; std::atomic<float>* notes = nullptr;
+        std::atomic<float>* bands = nullptr; std::atomic<float>* attack = nullptr;
+        std::atomic<float>* release = nullptr; std::atomic<float>* emphasis = nullptr;
+        std::atomic<float>* dynamics = nullptr; std::atomic<float>* sibilance = nullptr;
+        std::atomic<float>* sibMode = nullptr;
+        std::atomic<float>* wave1 = nullptr; std::atomic<float>* oct1 = nullptr; std::atomic<float>* level1 = nullptr;
+        std::atomic<float>* wave2 = nullptr; std::atomic<float>* oct2 = nullptr; std::atomic<float>* semi2 = nullptr;
+        std::atomic<float>* fine2 = nullptr; std::atomic<float>* level2 = nullptr; std::atomic<float>* pw = nullptr;
+        std::atomic<float>* unison = nullptr; std::atomic<float>* detune = nullptr; std::atomic<float>* spread = nullptr;
+        std::atomic<float>* sub = nullptr; std::atomic<float>* noise = nullptr; std::atomic<float>* noiseColor = nullptr;
+        std::atomic<float>* tone = nullptr; std::atomic<float>* synthAttack = nullptr; std::atomic<float>* synthRelease = nullptr;
+        std::atomic<float>* porta = nullptr; std::atomic<float>* portaMode = nullptr; std::atomic<float>* bendRange = nullptr;
+    } sp;
     std::atomic<float>* mixParam    = nullptr;
     std::atomic<float>* outputParam = nullptr;
     juce::AudioParameterBool* bypassParam = nullptr;
@@ -142,6 +162,21 @@ private:
     std::array<int, voc::dsp::HarmonyEngine::kStrips> channelNote {};
     std::array<float, voc::dsp::HarmonyEngine::kStrips> channelVel {};
 
+    // Vocoder / carrier synth
+    voc::dsp::CarrierSynth synth;
+    voc::dsp::CarrierSynth::Settings synthSettings;
+    voc::dsp::Vocoder vocoder;
+    voc::dsp::Vocoder::Settings vocoderSettings;
+    enum class SynthNoteSource { Auto = 0, Voice, Midi, VoiceHarmony };
+    SynthNoteSource synthNoteSource = SynthNoteSource::Auto;
+    bool carrierFromSidechain = false;
+    float vocoderAmount = 0.0f, pitchBend = 0.0f, bendRangeSt = 2.0f;
+    juce::SmoothedValue<float> vocoderSmoothed;
+    const std::array<voc::dsp::HarmonyEngine::Slot, voc::dsp::HarmonyEngine::kSlots>* currentSlots = nullptr;
+    std::vector<float> scRing[2];
+    int64_t scPos = -1;
+    int scMask = 0;
+
     // Valores do bloco
     float harmonyAmount = 0.0f, leadGain = 1.0f, leadFormantRatio = 1.0f;
     int choirSize = 1; float choirDetune = 0.0f, choirTimingMs = 0.0f, choirSpread = 0.0f;
@@ -157,7 +192,7 @@ private:
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> bypassFade; // 1 = processado, 0 = bypass
 
     static constexpr int kChunk = 64;
-    juce::HeapBlock<float> monoChunk, leadChunk[2], harmChunk[2];
+    juce::HeapBlock<float> monoChunk, leadChunk[2], harmChunk[2], vocChunk[2], carChunk[2], modChunk;
     double currentSampleRate = 48000.0;
     int lastRange = -1;
 
