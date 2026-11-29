@@ -74,6 +74,36 @@ VOCAudioProcessor::VOCAudioProcessor()
     sp.tone = raw (synthTone); sp.synthAttack = raw (synthAttack); sp.synthRelease = raw (synthRelease);
     sp.porta = raw (portamento); sp.portaMode = raw (portaMode); sp.bendRange = raw (bendRange);
 
+    for (int l = 0; l < 2; ++l)
+    {
+        auto& lp = lfoParams[l];
+        lp.shape    = raw (voc::lfoParamID (l + 1, "Shape"));
+        lp.sync     = raw (voc::lfoParamID (l + 1, "Sync"));
+        lp.rate     = raw (voc::lfoParamID (l + 1, "Rate"));
+        lp.division = raw (voc::lfoParamID (l + 1, "Division"));
+        lp.dest     = raw (voc::lfoParamID (l + 1, "Dest"));
+        lp.amount   = raw (voc::lfoParamID (l + 1, "Amount"));
+    }
+    mp.envAttack = raw (envAttack); mp.envRelease = raw (envRelease);
+    mp.envDest = raw (envDest); mp.envAmount = raw (envAmount);
+    mp.modulation = raw (modulation);
+    mp.vibRate = raw (vibratoRate); mp.vibDepth = raw (vibratoDepth); mp.vibDelay = raw (vibratoDelay);
+    mp.fxAmount = raw (fxAmount);
+    mp.chorusOn = raw (chorusOn); mp.chorusMode = raw (chorusMode); mp.chorusDepth = raw (chorusDepth);
+    mp.chorusRate = raw (chorusRate); mp.chorusMix = raw (chorusMix);
+    mp.driveOn = raw (driveOn); mp.driveType = raw (driveType); mp.driveAmount = raw (driveAmount);
+    mp.driveTone = raw (driveTone); mp.driveMix = raw (driveMix);
+    mp.filterOn = raw (filterOn); mp.filterType = raw (filterType); mp.filterCutoff = raw (filterCutoff);
+    mp.filterRes = raw (filterResonance);
+    mp.delayOn = raw (delayOn); mp.delaySync = raw (delaySync); mp.delayTime = raw (delayTime);
+    mp.delayDiv = raw (delayDivision); mp.delayFb = raw (delayFeedback); mp.delayPing = raw (delayPingPong);
+    mp.delayHigh = raw (delayHighCut); mp.delayLow = raw (delayLowCut); mp.delayMix = raw (delayMix);
+    mp.reverbOn = raw (reverbOn); mp.reverbType = raw (reverbType); mp.reverbSize = raw (reverbSize);
+    mp.reverbDecay = raw (reverbDecay); mp.reverbPre = raw (reverbPreDelay); mp.reverbDamp = raw (reverbDamping);
+    mp.reverbMix = raw (reverbMix);
+    mp.tone = raw (voc::ParamIDs::tone); mp.limiter = raw (voc::ParamIDs::limiter);
+    mp.liveMode = raw (liveMode);
+
     mixParam    = raw (mix);
     outputParam = raw (outputGain);
     bypassParam = dynamic_cast<juce::AudioParameterBool*> (apvts.getParameter (bypass));
@@ -111,7 +141,8 @@ void VOCAudioProcessor::prepareToPlay (double sampleRate, int /*samplesPerBlock*
 
     monoChunk.allocate (kChunk, true);
     for (auto* b : { &leadChunk[0], &leadChunk[1], &harmChunk[0], &harmChunk[1],
-                     &vocChunk[0], &vocChunk[1], &carChunk[0], &carChunk[1], &modChunk })
+                     &vocChunk[0], &vocChunk[1], &carChunk[0], &carChunk[1], &modChunk,
+                     &wetChunk[0], &wetChunk[1], &procChunk[0], &procChunk[1] })
         b->allocate (kChunk, true);
 
     detector.prepare (sampleRate);
@@ -119,9 +150,31 @@ void VOCAudioProcessor::prepareToPlay (double sampleRate, int /*samplesPerBlock*
     detector.setRange (range.first, range.second);
     lastRange = (int) rangeParam->load();
 
-    const int latency = latencyForSampleRate (sampleRate);
+    // Capacidade para a latencia do STUDIO; o modo atual escolhe a latencia em uso.
+    engineMode = juce::jlimit (0, 1, (int) mp.liveMode->load());
+    const int latency = latencyForMode (sampleRate, engineMode);
+    const int maxLatency = latencyForMode (sampleRate, 1);
     // Atraso extra maximo: humanize (~25 ms) + coro (ate 60 ms)
-    analyzer.prepare (sampleRate, latency, 40.0f, 0.1f);
+    analyzer.prepare (sampleRate, maxLatency, 40.0f, 0.1f);
+    analyzer.setLatency (latency);
+    engineLatency.store (latency);
+    pendingHostLatency.store (-1);
+    controlDelayChunks = juce::jmax (0, (latency - (int) std::lround (kDetectorDelaySec * sampleRate)) / kChunk);
+    for (auto& d : detRing) d = {};
+    detPos = 0;
+    ctrlDet = {};
+    engineFade.reset (sampleRate, 0.008);
+    engineFade.setCurrentAndTargetValue (1.0f);
+
+    fx.prepare (sampleRate);
+    for (auto& o : lfo) o.reset();
+    envFollower.reset();
+    vibrato.reset();
+    mod = {};
+    volumeSmoothed.reset (sampleRate, 0.005);
+    panSmoothed.reset (sampleRate, 0.005);
+    volumeSmoothed.setCurrentAndTargetValue (1.0f);
+    panSmoothed.setCurrentAndTargetValue (0.0f);
     leadVoice.prepare (sampleRate);
     for (auto& v : harmonyPool) v.prepare (sampleRate);
     for (auto& d : drift) d = {};
@@ -129,7 +182,7 @@ void VOCAudioProcessor::prepareToPlay (double sampleRate, int /*samplesPerBlock*
     synth.prepare (sampleRate);
     vocoder.prepare (sampleRate);
     int scSize = 1;
-    while (scSize < latency + kChunk + 8) scSize <<= 1;
+    while (scSize < maxLatency + kChunk + 8) scSize <<= 1;
     for (auto& r : scRing) r.assign ((size_t) scSize, 0.0f);
     scMask = scSize - 1;
     scPos = -1;
@@ -184,6 +237,7 @@ void VOCAudioProcessor::handleMidi (const juce::MidiMessage& m) noexcept
             return; // notas do canal de Key Follow nao viram alvo
         }
         midiNotes.noteOn (m.getNoteNumber(), m.getFloatVelocity());
+        vibrato.noteStart();
         if (ch >= 1 && ch <= voc::dsp::HarmonyEngine::kStrips)
         {
             channelNote[(size_t) ch - 1] = m.getNoteNumber();
@@ -302,6 +356,48 @@ void VOCAudioProcessor::readBlockParameters()
     ss.portaLegato  = (int) sp.portaMode->load() == 1;
     bendRangeSt     = sp.bendRange->load();
 
+    pulseWidthBase = ss.pulseWidth;
+
+    // ---- Moduladores
+    for (int l = 0; l < 2; ++l)
+    {
+        const auto& lp = lfoParams[l];
+        lfoSettings[l].shape    = (voc::dsp::Lfo::Shape) juce::jlimit (0, 5, (int) lp.shape->load());
+        lfoSettings[l].sync     = lp.sync->load() > 0.5f;
+        lfoSettings[l].rateHz   = lp.rate->load();
+        lfoSettings[l].division = (int) lp.division->load();
+        lfoDest[l]   = (int) lp.dest->load();
+        lfoAmount[l] = lp.amount->load() * 0.01f;
+    }
+    envAttackMs  = mp.envAttack->load();
+    envReleaseMs = mp.envRelease->load();
+    envDestIdx   = (int) mp.envDest->load();
+    envAmountV   = mp.envAmount->load() * 0.01f;
+    modMacro     = mp.modulation->load() * 0.01f;
+    vibRate  = mp.vibRate->load();
+    vibDepth = mp.vibDepth->load();
+    vibDelay = mp.vibDelay->load();
+
+    // ---- FX RACK
+    auto& fs = fxSettings;
+    auto on = [] (std::atomic<float>* p) { return p->load() > 0.5f; };
+    fs.amount = mp.fxAmount->load() * 0.01f;
+    fs.chorusOn = on (mp.chorusOn); fs.chorusMode = (int) mp.chorusMode->load();
+    fs.chorusDepth = mp.chorusDepth->load() * 0.01f; fs.chorusRate = mp.chorusRate->load(); fs.chorusMix = mp.chorusMix->load() * 0.01f;
+    fs.driveOn = on (mp.driveOn); fs.driveType = (int) mp.driveType->load();
+    fs.driveDb = mp.driveAmount->load(); fs.driveTone = mp.driveTone->load() * 0.01f; fs.driveMix = mp.driveMix->load() * 0.01f;
+    fs.filterOn = on (mp.filterOn); fs.filterType = (int) mp.filterType->load();
+    fs.filterCutoff = mp.filterCutoff->load(); fs.filterResonance = mp.filterRes->load() * 0.01f;
+    fs.delayOn = on (mp.delayOn); fs.pingPong = on (mp.delayPing);
+    delaySyncOn = on (mp.delaySync); delayMsParam = mp.delayTime->load(); delayDivIdx = (int) mp.delayDiv->load();
+    fs.delayFeedback = mp.delayFb->load() * 0.01f; fs.delayHighCut = mp.delayHigh->load(); fs.delayLowCut = mp.delayLow->load();
+    fs.delayMix = mp.delayMix->load() * 0.01f;
+    fs.reverbOn = on (mp.reverbOn); fs.reverbType = (int) mp.reverbType->load();
+    fs.reverbSize = mp.reverbSize->load() * 0.01f; fs.reverbDecay = mp.reverbDecay->load();
+    fs.reverbPreDelayMs = mp.reverbPre->load(); fs.reverbDamping = mp.reverbDamp->load() * 0.01f;
+    fs.reverbMix = mp.reverbMix->load() * 0.01f;
+    fs.tone = mp.tone->load() * 0.01f; fs.limiter = on (mp.limiter);
+
     arpOctaves = (int) arpModeParam->load();
     arpDir     = (voc::dsp::Arpeggiator::Direction) (int) arpDirParam->load();
     arpRateIdx = (int) arpRateParam->load();
@@ -311,7 +407,7 @@ void VOCAudioProcessor::updateHarmonyVoices (int n)
 {
     using voc::dsp::HarmonyEngine;
     const float dt = (float) n / (float) currentSampleRate;
-    const auto& det = detector.getResult();
+    const auto& det = ctrlDet;
     if (det.voiced) lastDetectedMidi = det.midiNote;
 
     const auto& corr = corrector.getOutput();
@@ -323,8 +419,9 @@ void VOCAudioProcessor::updateHarmonyVoices (int n)
 
     int activeSlots = 0;
     for (const auto& sl : slots) activeSlots += (sl.active && sl.gain > 0.0f) ? 1 : 0;
-    const int choirCount = harmonyAmount <= 0.0f ? 0
-                         : juce::jmax (1, juce::jmin (choirSize, kMaxActiveVoices / juce::jmax (1, activeSlots)));
+    const int maxVoices = engineMode == 1 ? kPoolSize : kMaxActiveVoices; // STUDIO: coro completo (8 x 8)
+    const int choirCount = harmonyEff <= 0.0f ? 0
+                         : juce::jmax (1, juce::jmin (choirSize, maxVoices / juce::jmax (1, activeSlots)));
     const float choirNorm = 1.0f / std::sqrt ((float) juce::jmax (1, choirCount));
     const float samplesPerMs = (float) currentSampleRate * 0.001f;
 
@@ -336,7 +433,7 @@ void VOCAudioProcessor::updateHarmonyVoices (int n)
             auto& voice = harmonyPool[k * kChoirMax + j];
             auto& d = drift[k * kChoirMax + j];
 
-            if (! sl.active || sl.gain <= 0.0f || j >= choirCount || harmonyAmount <= 0.0f)
+            if (! sl.active || sl.gain <= 0.0f || j >= choirCount || harmonyEff <= 0.0f)
             {
                 voice.setTargets (1.0f, 1.0f, 0.0f, 0.0f, 0.0f);
                 continue;
@@ -359,13 +456,13 @@ void VOCAudioProcessor::updateHarmonyVoices (int n)
             const float delayMs = sl.humanize * 18.0f * d.time
                                 + (j == 0 ? 0.0f : choirTimingMs * (0.3f + 0.7f * d.time));
 
-            const float midi = sl.midi + (sl.detuneCents + choirCents + humanCents) * 0.01f;
+            const float midi = sl.midi + (sl.detuneCents + choirCents + humanCents) * 0.01f + mod.pitchSt;
             const float ratio = juce::jlimit (0.25f, 4.0f, std::exp2 ((midi - lastDetectedMidi) / 12.0f));
-            const float formantRatio = std::exp2 (sl.formantSt / 12.0f);
+            const float formantRatio = std::exp2 ((sl.formantSt + mod.formantSt) / 12.0f);
 
             const float pan = juce::jlimit (-1.0f, 1.0f, sl.pan + (j == 0 ? 0.0f : choirSpread * spreadPos * 0.8f));
             const float angle = (pan + 1.0f) * juce::MathConstants<float>::pi * 0.25f; // pan de potencia constante
-            const float g = sl.gain * harmonyAmount * choirNorm;
+            const float g = sl.gain * harmonyEff * choirNorm;
             voice.setTargets (ratio, formantRatio, delayMs * samplesPerMs, g * std::cos (angle), g * std::sin (angle));
         }
     }
@@ -378,7 +475,8 @@ void VOCAudioProcessor::updateSynthNotes()
     using CS = voc::dsp::CarrierSynth;
     CS::Note notes[CS::kMaxVoices];
     int count = 0;
-    synthSettings.bendSemitones = pitchBend * bendRangeSt;
+    synthSettings.bendSemitones = pitchBend * bendRangeSt + mod.pitchSt;
+    synthSettings.pulseWidth = juce::jlimit (0.05f, 0.95f, pulseWidthBase + mod.pw);
 
     const bool midiHeld = midiNotes.hasNotes() || arpNote >= 0;
     const bool useMidi = synthNoteSource == SynthNoteSource::Midi
@@ -445,13 +543,82 @@ void VOCAudioProcessor::renderVocoder (const juce::AudioBuffer<float>&, int /*st
     }
 
     // Modulador = voz seca alinhada com a saida (u = t - latencia)
-    float* mod = modChunk.get();
+    float* modSig = modChunk.get();
     const int64_t u0 = analyzer.chunkStart() - analyzer.latency();
     for (int i = 0; i < n; ++i)
-        mod[i] = u0 + i >= 0 ? analyzer.readMono (u0 + i) : 0.0f;
+        modSig[i] = u0 + i >= 0 ? analyzer.readMono (u0 + i) : 0.0f;
 
     vocoderSettings.voiceHz = midiToHzF (lastDetectedMidi);
-    vocoder.process (mod, cl, cr, analyzer.voicedGains(), vl, vr, n, vocoderSettings);
+    vocoder.process (modSig, cl, cr, analyzer.voicedGains(), vl, vr, n, vocoderSettings);
+}
+
+void VOCAudioProcessor::computeModulation (int n, double chunkPpq, const float* mono)
+{
+    const double sec = (double) n / currentSampleRate;
+    ModState m;
+
+    auto apply = [&m] (int dest, float v, float amt, bool bipolar)
+    {
+        if (dest <= 0 || amt == 0.0f) return;
+        const float x = v * amt;
+        switch (dest)
+        {
+            case 1: m.pitchSt   += x * 12.0f; break;
+            case 2: m.formantSt += x * 12.0f; break;
+            case 3: m.cutoffOct += x * 4.0f; break;
+            case 4: m.vocoder   += x; break;
+            case 5: m.harmony   += x; break;
+            case 6:
+            {
+                float u = bipolar ? 0.5f * (v + 1.0f) : v;   // 0..1
+                if (amt < 0.0f) u = 1.0f - u;                // negativo: inverte (ducking)
+                m.volume *= 1.0f - std::abs (amt) * (1.0f - u);
+                break;
+            }
+            case 7: m.pan += x; break;
+            case 8: m.pw  += x * 0.45f; break;
+            default: break;
+        }
+    };
+
+    for (int l = 0; l < 2; ++l)
+    {
+        const float v = lfo[l].advance (lfoSettings[l], sec, hostPlaying, chunkPpq, hostBpm);
+        apply (lfoDest[l], v, lfoAmount[l] * modMacro, true);
+    }
+    const float e = envFollower.process (mono, n, currentSampleRate, envAttackMs, envReleaseMs);
+    apply (envDestIdx, e, envAmountV * modMacro, false);
+
+    // Vibrato (fora do macro MODULATION): comeca a cada nota cantada ou tocada
+    const bool sounding = ctrlDet.voiced || midiNotes.hasNotes();
+    m.pitchSt += vibrato.advance (sec, vibRate, vibDepth, vibDelay, sounding);
+
+    m.pan = juce::jlimit (-1.0f, 1.0f, m.pan);
+    mod = m;
+
+    harmonyEff     = juce::jlimit (0.0f, 1.0f, harmonyAmount + m.harmony);
+    leadFormantEff = leadFormantRatio * std::exp2 (m.formantSt / 12.0f);
+    vocoderSettings.formantRatio = juce::jlimit (0.5f, 2.0f, leadFormantEff);
+    vocoderSmoothed.setTargetValue (juce::jlimit (0.0f, 1.0f, vocoderAmount + m.vocoder));
+    volumeSmoothed.setTargetValue (m.volume);
+    panSmoothed.setTargetValue (m.pan);
+}
+
+void VOCAudioProcessor::applyEngineMode (int newMode)
+{
+    engineMode = newMode;
+    const int latency = latencyForMode (currentSampleRate, newMode);
+    analyzer.setLatency (latency);
+    leadVoice.reset();
+    for (auto& v : harmonyPool) v.reset();
+    vocoder.reset();
+    corrector.reset();
+    for (auto& d : detRing) d = {};
+    detPos = 0;
+    ctrlDet = {};
+    controlDelayChunks = juce::jmax (0, (latency - (int) std::lround (kDetectorDelaySec * currentSampleRate)) / kChunk);
+    engineLatency.store (latency, std::memory_order_relaxed);
+    pendingHostLatency.store (latency, std::memory_order_relaxed);
 }
 
 void VOCAudioProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, int n, int mainInputs,
@@ -477,6 +644,14 @@ void VOCAudioProcessor::processChunk (juce::AudioBuffer<float>& buffer, int star
     detector.process (mono, n);
     const auto& det = detector.getResult();
 
+    // Alinhamento das decisoes de afinacao com a saida: o detector "ve" a voz com ~33 ms
+    // de atraso; com mais latencia (STUDIO) a decisao chega quase junto com o audio.
+    detRing[detPos] = det;
+    ctrlDet = detRing[(detPos - controlDelayChunks + kDetRing) % kDetRing];
+    detPos = (detPos + 1) % kDetRing;
+
+    computeModulation (n, chunkPpq, mono);
+
     // ---- Arpejador (sobre as notas seguradas)
     if (arpOctaves > 0)
     {
@@ -490,10 +665,10 @@ void VOCAudioProcessor::processChunk (juce::AudioBuffer<float>& buffer, int star
 
     // ---- Correcao da voz principal
     // O MIDI so assume a voz principal se a harmonia nao estiver usando o MIDI (ou no modo MIDI).
-    const bool harmonyUsesMidi = voc::dsp::HarmonyEngine::isMidiMode (harmonySettings.mode) && harmonyAmount > 0.0f;
+    const bool harmonyUsesMidi = voc::dsp::HarmonyEngine::isMidiMode (harmonySettings.mode) && harmonyEff > 0.0f;
     const int heldNote = arpNote >= 0 ? arpNote : midiNotes.lastNote();
     const int leadMidi = (correctorSettings.mode == voc::dsp::PitchCorrector::Mode::Midi || ! harmonyUsesMidi) ? heldNote : -1;
-    const auto& corr = corrector.update (det.voiced, det.midiNote, leadMidi, correctorSettings,
+    const auto& corr = corrector.update (ctrlDet.voiced, ctrlDet.midiNote, leadMidi, correctorSettings,
                                          (float) n / (float) currentSampleRate);
 
     const float period = det.voiced && det.frequency > 0.0f ? (float) (currentSampleRate / det.frequency) : 0.0f;
@@ -505,7 +680,7 @@ void VOCAudioProcessor::processChunk (juce::AudioBuffer<float>& buffer, int star
     float* leadL = leadChunk[0].get(); float* leadR = leadChunk[1].get();
     std::fill (leadL, leadL + n, 0.0f);
     std::fill (leadR, leadR + n, 0.0f);
-    leadVoice.setTargets (std::exp2 (corr.shiftSemitones / 12.0f), leadFormantRatio, 0.0f, 1.0f, 1.0f);
+    leadVoice.setTargets (std::exp2 ((corr.shiftSemitones + mod.pitchSt) / 12.0f), leadFormantEff, 0.0f, 1.0f, 1.0f);
     leadVoice.render (analyzer, leadL, leadR, n, true, false);
 
     // ---- Harmonias (mono -> pan, so em trechos voiced)
@@ -527,22 +702,55 @@ void VOCAudioProcessor::processChunk (juce::AudioBuffer<float>& buffer, int star
     const float* harm[2] { harmL, harmR };
     const float* voc[2] { vocChunk[0].get(), vocChunk[1].get() };
 
+    float* wet[2]  { wetChunk[0].get(), wetChunk[1].get() };
+    float* procB[2] { procChunk[0].get(), procChunk[1].get() };
+
+    // 1) sinal processado (voz afinada + harmonias + vocoder) com volume/pan modulados
+    for (int i = 0; i < n; ++i)
+    {
+        const float vocA = vocoderSmoothed.getNextValue();
+        const float vol  = volumeSmoothed.getNextValue();
+        const float pan  = panSmoothed.getNextValue();
+        const float vg   = analyzer.voicedGainAt (i);
+        const int64_t u  = u0 + i;
+        for (int ch = 0; ch < 2; ++ch)
+        {
+            const float dry = u >= 0 ? analyzer.readChannel (ch, u) : 0.0f;
+            const float leadSig = dry + (lead[ch][i] - dry) * vg;
+            const float panG = ch == 0 ? juce::jmin (1.0f, 1.0f - pan) : juce::jmin (1.0f, 1.0f + pan);
+            wet[ch][i] = (leadSig * leadGain + harm[ch][i] + voc[ch][i] * vocA) * vol * panG;
+        }
+    }
+
+    // 2) FX RACK (chorus -> drive -> filtro -> delay -> reverb) no sinal processado
+    fx.processWet (wet[0], wet[1], n, fxSettings, mod.cutoffOct);
+
+    // 3) mix seco/processado + ganho de saida
     for (int i = 0; i < n; ++i)
     {
         const float mixV = mixSmoothed.getNextValue();
         const float gain = gainSmoothed.getNextValue();
-        const float proc = bypassFade.getNextValue();
-        const float vocA = vocoderSmoothed.getNextValue();
-        const float vg   = analyzer.voicedGainAt (i);
         const int64_t u  = u0 + i;
+        for (int ch = 0; ch < 2; ++ch)
+        {
+            const float dry = u >= 0 ? analyzer.readChannel (ch, u) : 0.0f;
+            procB[ch][i] = (dry * (1.0f - mixV) + wet[ch][i] * mixV) * gain;
+        }
+    }
 
+    // 4) tone + limiter (fim da cadeia)
+    fx.processMaster (procB[0], procB[1], n, fxSettings);
+
+    // 5) bypass sem clique + fade da troca LIVE/STUDIO
+    for (int i = 0; i < n; ++i)
+    {
+        const float proc = bypassFade.getNextValue();
+        const float eng  = engineFade.getNextValue();
+        const int64_t u  = u0 + i;
         for (int ch = 0; ch < outChannels; ++ch)
         {
             const float dry = u >= 0 ? analyzer.readChannel (ch, u) : 0.0f;
-            const float leadSig = dry + (lead[ch][i] - dry) * vg;
-            const float wet = leadSig * leadGain + harm[ch][i] + voc[ch][i] * vocA;
-            const float processed = (dry * (1.0f - mixV) + wet * mixV) * gain;
-            out[ch][i] = dry + (processed - dry) * proc;
+            out[ch][i] = (dry + (procB[ch][i] - dry) * proc) * eng;
         }
     }
 }
@@ -561,6 +769,19 @@ void VOCAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
 
     readBlockParameters();
 
+    // Troca LIVE/STUDIO: fade-out de 8 ms, troca a latencia, fade-in (o host e avisado pelo timer)
+    const int wantedMode = juce::jlimit (0, 1, (int) mp.liveMode->load());
+    if (wantedMode != engineMode)
+    {
+        if (engineFade.getCurrentValue() <= 0.0f)
+        {
+            applyEngineMode (wantedMode);
+            engineFade.setTargetValue (1.0f);
+        }
+        else
+            engineFade.setTargetValue (0.0f);
+    }
+
     // Transporte do host (arpejador sincronizado)
     double blockPpq = 0.0;
     hostPlaying = false;
@@ -571,6 +792,8 @@ void VOCAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
             if (auto ppq = pos->getPpqPosition()) blockPpq = *ppq;
             hostPlaying = pos->getIsPlaying();
         }
+    fxSettings.delaySeconds = delaySyncOn ? (float) (voc::dsp::divisionBeats (delayDivIdx) * 60.0 / juce::jmax (20.0, hostBpm))
+                                          : delayMsParam * 0.001f;
 
     const int paramKey = (int) keyParam->load();
     if (keyOverride >= 0)
@@ -588,7 +811,6 @@ void VOCAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     mixSmoothed.setTargetValue (mixParam->load() * 0.01f);
     gainSmoothed.setTargetValue (juce::Decibels::decibelsToGain (outputParam->load()));
     bypassFade.setTargetValue (bypassParam->get() ? 0.0f : 1.0f);
-    vocoderSmoothed.setTargetValue (vocoderAmount);
 
     const float inRms = buffer.getRMSLevel (0, 0, numSamples);
 
@@ -627,6 +849,10 @@ void VOCAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
 //==============================================================================
 void VOCAudioProcessor::timerCallback()
 {
+    const int lat = pendingHostLatency.exchange (-1, std::memory_order_relaxed);
+    if (lat >= 0)
+        setLatencySamples (lat);
+
     const int k = pendingHostKey.exchange (-1, std::memory_order_relaxed);
     if (k >= 0)
         if (auto* p = apvts.getParameter (voc::ParamIDs::key))

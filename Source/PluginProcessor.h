@@ -12,6 +12,8 @@
 #include "dsp/MidiNoteTracker.h"
 #include "dsp/CarrierSynth.h"
 #include "dsp/Vocoder.h"
+#include "dsp/Modulators.h"
+#include "dsp/FxRack.h"
 
 class VOCAudioProcessor final : public juce::AudioProcessor,
                                 private juce::Timer
@@ -66,7 +68,13 @@ public:
     const Meters& getMeters() const noexcept { return meters; }
     float getOutputLevel() const noexcept { return meters.outputLevel.load (std::memory_order_relaxed); }
 
+    /** Latencia do modo LIVE (9 ms). */
     static int latencyForSampleRate (double sr) noexcept { return (int) std::lround (sr * 0.009); }
+    /** mode 0 = LIVE (9 ms), 1 = STUDIO (29 ms, dentro do limite de 30 ms). */
+    static int latencyForMode (double sr, int mode) noexcept { return (int) std::lround (sr * (mode == 1 ? 0.029 : 0.009)); }
+    /** Latencia em uso no audio thread (muda na troca LIVE/STUDIO, antes de o host ser avisado). */
+    int getEngineLatencySamples() const noexcept { return engineLatency.load (std::memory_order_relaxed); }
+    float getLimiterGain() const noexcept { return fx.limiterGain(); }
 
 private:
     void timerCallback() override;
@@ -76,6 +84,8 @@ private:
     void updateHarmonyVoices (int n);
     void renderVocoder (const juce::AudioBuffer<float>& buffer, int start, int n, int scOffset, int scChannels);
     void updateSynthNotes();
+    void computeModulation (int n, double chunkPpq, const float* mono);
+    void applyEngineMode (int mode);
 
     // Deriva aleatoria suave (humanize/coro), uma por voz do pool
     struct Drift
@@ -141,6 +151,31 @@ private:
         std::atomic<float>* tone = nullptr; std::atomic<float>* synthAttack = nullptr; std::atomic<float>* synthRelease = nullptr;
         std::atomic<float>* porta = nullptr; std::atomic<float>* portaMode = nullptr; std::atomic<float>* bendRange = nullptr;
     } sp;
+    struct LfoParams { std::atomic<float>* shape = nullptr; std::atomic<float>* sync = nullptr; std::atomic<float>* rate = nullptr;
+                       std::atomic<float>* division = nullptr; std::atomic<float>* dest = nullptr; std::atomic<float>* amount = nullptr; };
+    LfoParams lfoParams[2];
+    struct ModFxParams
+    {
+        std::atomic<float>* envAttack = nullptr; std::atomic<float>* envRelease = nullptr;
+        std::atomic<float>* envDest = nullptr; std::atomic<float>* envAmount = nullptr;
+        std::atomic<float>* modulation = nullptr;
+        std::atomic<float>* vibRate = nullptr; std::atomic<float>* vibDepth = nullptr; std::atomic<float>* vibDelay = nullptr;
+        std::atomic<float>* fxAmount = nullptr;
+        std::atomic<float>* chorusOn = nullptr; std::atomic<float>* chorusMode = nullptr; std::atomic<float>* chorusDepth = nullptr;
+        std::atomic<float>* chorusRate = nullptr; std::atomic<float>* chorusMix = nullptr;
+        std::atomic<float>* driveOn = nullptr; std::atomic<float>* driveType = nullptr; std::atomic<float>* driveAmount = nullptr;
+        std::atomic<float>* driveTone = nullptr; std::atomic<float>* driveMix = nullptr;
+        std::atomic<float>* filterOn = nullptr; std::atomic<float>* filterType = nullptr; std::atomic<float>* filterCutoff = nullptr;
+        std::atomic<float>* filterRes = nullptr;
+        std::atomic<float>* delayOn = nullptr; std::atomic<float>* delaySync = nullptr; std::atomic<float>* delayTime = nullptr;
+        std::atomic<float>* delayDiv = nullptr; std::atomic<float>* delayFb = nullptr; std::atomic<float>* delayPing = nullptr;
+        std::atomic<float>* delayHigh = nullptr; std::atomic<float>* delayLow = nullptr; std::atomic<float>* delayMix = nullptr;
+        std::atomic<float>* reverbOn = nullptr; std::atomic<float>* reverbType = nullptr; std::atomic<float>* reverbSize = nullptr;
+        std::atomic<float>* reverbDecay = nullptr; std::atomic<float>* reverbPre = nullptr; std::atomic<float>* reverbDamp = nullptr;
+        std::atomic<float>* reverbMix = nullptr;
+        std::atomic<float>* tone = nullptr; std::atomic<float>* limiter = nullptr;
+        std::atomic<float>* liveMode = nullptr;
+    } mp;
     std::atomic<float>* mixParam    = nullptr;
     std::atomic<float>* outputParam = nullptr;
     juce::AudioParameterBool* bypassParam = nullptr;
@@ -177,6 +212,35 @@ private:
     int64_t scPos = -1;
     int scMask = 0;
 
+    // Moduladores (fase 5)
+    voc::dsp::Lfo lfo[2];
+    voc::dsp::Lfo::Settings lfoSettings[2];
+    int lfoDest[2] {}; float lfoAmount[2] {};
+    voc::dsp::EnvelopeFollower envFollower;
+    float envAttackMs = 10.0f, envReleaseMs = 150.0f, envAmountV = 0.0f, modMacro = 1.0f;
+    int envDestIdx = 0;
+    voc::dsp::Vibrato vibrato;
+    float vibRate = 5.5f, vibDepth = 0.0f, vibDelay = 300.0f;
+    struct ModState { float pitchSt = 0, formantSt = 0, cutoffOct = 0, vocoder = 0, harmony = 0, volume = 1, pan = 0, pw = 0; } mod;
+    juce::SmoothedValue<float> volumeSmoothed, panSmoothed;
+    float harmonyEff = 0.0f, leadFormantEff = 1.0f, pulseWidthBase = 0.5f;
+
+    // FX RACK
+    voc::dsp::FxRack fx;
+    voc::dsp::FxRack::Settings fxSettings;
+    bool delaySyncOn = true; float delayMsParam = 375.0f; int delayDivIdx = 12;
+
+    // Modo LIVE/STUDIO
+    int engineMode = 0;
+    std::atomic<int> engineLatency { 432 };
+    std::atomic<int> pendingHostLatency { -1 };
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> engineFade;
+    static constexpr int kDetRing = 256;
+    static constexpr double kDetectorDelaySec = 0.033; // atraso medido do detector numa troca de nota
+    voc::dsp::PitchDetector::Result detRing[kDetRing] {};
+    int detPos = 0, controlDelayChunks = 0;
+    voc::dsp::PitchDetector::Result ctrlDet; // resultado do detector alinhado com a saida
+
     // Valores do bloco
     float harmonyAmount = 0.0f, leadGain = 1.0f, leadFormantRatio = 1.0f;
     int choirSize = 1; float choirDetune = 0.0f, choirTimingMs = 0.0f, choirSpread = 0.0f;
@@ -192,7 +256,7 @@ private:
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> bypassFade; // 1 = processado, 0 = bypass
 
     static constexpr int kChunk = 64;
-    juce::HeapBlock<float> monoChunk, leadChunk[2], harmChunk[2], vocChunk[2], carChunk[2], modChunk;
+    juce::HeapBlock<float> monoChunk, leadChunk[2], harmChunk[2], vocChunk[2], carChunk[2], modChunk, wetChunk[2], procChunk[2];
     double currentSampleRate = 48000.0;
     int lastRange = -1;
 

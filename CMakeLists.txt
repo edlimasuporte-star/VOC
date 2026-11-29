@@ -64,6 +64,7 @@ target_sources(VOC PRIVATE
     Source/dsp/HarmonyEngine.cpp
     Source/dsp/CarrierSynth.cpp
     Source/dsp/Vocoder.cpp
+    Source/dsp/FxRack.cpp
     Source/dsp/PitchCorrector.cpp
 )
 

@@ -36,8 +36,8 @@ private:
     VOCAudioProcessor& processorRef;
     juce::LookAndFeel_V4 mainLnf, advancedLnf; // tema proprio (nao altera o tema global do JUCE)
 
-    LabeledChoice keyBox, scaleBox, modeBox, harmonyModeBox, vocoderStyleBox;
-    LabeledKnob retune, harmony, formant, vocoderKnob, mix, output;
+    LabeledChoice keyBox, scaleBox, modeBox, harmonyModeBox, vocoderStyleBox, engineBox;
+    LabeledKnob retune, harmony, formant, vocoderKnob, fxKnob, mix, output;
     juce::TextButton editButton { "EDIT" };
     std::unique_ptr<juce::GenericAudioProcessorEditor> advanced;
     juce::Viewport advancedView;

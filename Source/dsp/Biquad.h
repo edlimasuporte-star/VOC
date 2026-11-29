@@ -32,6 +32,38 @@ struct Biquad
         a2 = (float) ((1.0 - alpha) / a0);
     }
 
+    /** Shelf grave (RBJ, S = 1). */
+    void setLowShelf (double sr, double freq, double gainDb) noexcept
+    {
+        const double A = std::pow (10.0, gainDb / 40.0);
+        const double w = 2.0 * 3.14159265358979323846 * freq / sr;
+        const double c = std::cos (w), sn = std::sin (w);
+        const double alpha = sn / 2.0 * std::sqrt (2.0);
+        const double sa = 2.0 * std::sqrt (A) * alpha;
+        const double a0 = (A + 1) + (A - 1) * c + sa;
+        b0 = (float) (A * ((A + 1) - (A - 1) * c + sa) / a0);
+        b1 = (float) (2 * A * ((A - 1) - (A + 1) * c) / a0);
+        b2 = (float) (A * ((A + 1) - (A - 1) * c - sa) / a0);
+        a1 = (float) (-2 * ((A - 1) + (A + 1) * c) / a0);
+        a2 = (float) (((A + 1) + (A - 1) * c - sa) / a0);
+    }
+
+    /** Shelf agudo (RBJ, S = 1). */
+    void setHighShelf (double sr, double freq, double gainDb) noexcept
+    {
+        const double A = std::pow (10.0, gainDb / 40.0);
+        const double w = 2.0 * 3.14159265358979323846 * freq / sr;
+        const double c = std::cos (w), sn = std::sin (w);
+        const double alpha = sn / 2.0 * std::sqrt (2.0);
+        const double sa = 2.0 * std::sqrt (A) * alpha;
+        const double a0 = (A + 1) - (A - 1) * c + sa;
+        b0 = (float) (A * ((A + 1) + (A - 1) * c + sa) / a0);
+        b1 = (float) (-2 * A * ((A - 1) + (A + 1) * c) / a0);
+        b2 = (float) (A * ((A + 1) + (A - 1) * c - sa) / a0);
+        a1 = (float) (2 * ((A - 1) - (A + 1) * c) / a0);
+        a2 = (float) (((A + 1) - (A - 1) * c - sa) / a0);
+    }
+
     /** Passa-banda com ganho 0 dB no centro. */
     void setBandPass (double sr, double freq, double q) noexcept
     {

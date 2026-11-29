@@ -28,6 +28,9 @@ public:
     void prepare (double sampleRate, int latencySamples, float minHz, float maxExtraDelaySeconds);
     void reset();
 
+    /** Troca a latencia (ate a capacidade de prepare()) e reinicia o estado. Sem alocar. */
+    void setLatency (int latency) noexcept;
+
     void setPeriod (float periodSamples, bool isVoiced) noexcept;
 
     /** Escreve um bloco (n <= kMaxChunk) e atualiza marcas/periodo/ganho voiced. */
@@ -69,7 +72,7 @@ private:
     void detectMarks() noexcept;
 
     double sr = 48000.0;
-    int latencySamples = 432;
+    int latencySamples = 432, latencyCapacity = 432;
     float maxPeriodSamples = 1200.0f, defaultPeriod = 240.0f;
 
     std::vector<float> in[kMaxChannels], monoRing, lpRing;

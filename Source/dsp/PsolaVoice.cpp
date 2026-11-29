@@ -69,7 +69,9 @@ void PsolaVoice::spawn (const PsolaAnalyzer& an, int64_t u, float period) noexce
                 g = { (double) m->pos, s, radiusOut, 1.0f / radiusOut, formant, true };
                 break;
             }
-        synthPeriod = m->period / ratio;
+        // Espacamento de sintese pelo periodo atual do detector (mais novo que o da marca):
+        // com a latencia do STUDIO ele ja descreve o trecho que esta saindo.
+        synthPeriod = period / ratio;
     }
 
     nextSynth += std::max (2.0f, synthPeriod);

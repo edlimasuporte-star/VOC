@@ -52,11 +52,13 @@ VOCAudioProcessorEditor::VOCAudioProcessorEditor (VOCAudioProcessor& p)
     setupChoice (modeBox, mode, "MODE");
     setupChoice (harmonyModeBox, harmonyMode, "HARMONY MODE");
     setupChoice (vocoderStyleBox, vocoderStyle, "VOCODER STYLE");
+    setupChoice (engineBox, liveMode, "ENGINE");
 
     setupKnob (retune, voc::ParamIDs::retune, "TUNE");
     setupKnob (harmony, voc::ParamIDs::harmony, "HARMONY");
     setupKnob (formant, voc::ParamIDs::formant, "FORMANT");
     setupKnob (vocoderKnob, voc::ParamIDs::vocoder, "VOCODER");
+    setupKnob (fxKnob, voc::ParamIDs::fxAmount, "FX AMOUNT");
     setupKnob (mix, voc::ParamIDs::mix, "MIX");
     setupKnob (output, outputGain, "OUTPUT");
 
@@ -111,7 +113,7 @@ void VOCAudioProcessorEditor::paint (juce::Graphics& g)
     g.setFont (juce::FontOptions (34.0f, juce::Font::bold));
     g.drawText ("VOC", header, juce::Justification::centredLeft);
     g.setFont (juce::FontOptions (14.0f));
-    g.drawText ("by THEEDLIMA  -  v" JucePlugin_VersionString " (phase 4 build)", header, juce::Justification::centredRight);
+    g.drawText ("by THEEDLIMA  -  v" JucePlugin_VersionString " (phase 5 build)", header, juce::Justification::centredRight);
 
     auto status = getLocalBounds().removeFromBottom (78).reduced (24, 6);
     g.setFont (juce::FontOptions (16.0f));
@@ -131,8 +133,8 @@ void VOCAudioProcessorEditor::resized()
     area.removeFromBottom (70);
 
     auto choices = area.removeFromTop (64);
-    const int cw = choices.getWidth() / 5;
-    for (auto* c : { &keyBox, &scaleBox, &modeBox, &harmonyModeBox, &vocoderStyleBox })
+    const int cw = choices.getWidth() / 6;
+    for (auto* c : { &keyBox, &scaleBox, &modeBox, &harmonyModeBox, &vocoderStyleBox, &engineBox })
     {
         auto cell = choices.removeFromLeft (cw).reduced (8, 0);
         c->label.setBounds (cell.removeFromTop (22));
@@ -151,8 +153,8 @@ void VOCAudioProcessorEditor::resized()
         return;
     }
 
-    const int kw = area.getWidth() / 6;
-    for (auto* k : { &retune, &harmony, &formant, &vocoderKnob, &mix, &output })
+    const int kw = area.getWidth() / 7;
+    for (auto* k : { &retune, &harmony, &formant, &vocoderKnob, &fxKnob, &mix, &output })
     {
         auto cell = area.removeFromLeft (kw).reduced (8);
         k->label.setBounds (cell.removeFromTop (22));

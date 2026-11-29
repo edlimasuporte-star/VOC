@@ -55,6 +55,31 @@ int vocoderBandCount (int index)
     return counts[juce::jlimit (0, 4, index)];
 }
 
+const juce::StringArray& lfoShapeNames()
+{
+    static const juce::StringArray names { "Sine", "Triangle", "Saw Up", "Saw Down", "Square", "Random" };
+    return names;
+}
+
+const juce::StringArray& modDestNames()
+{
+    static const juce::StringArray names { "Off", "Pitch", "Formant", "Filter Cutoff", "Vocoder Level",
+                                           "Harmony Level", "Volume", "Pan", "Pulse Width" };
+    return names;
+}
+
+const juce::StringArray& divisionNames()
+{
+    static const juce::StringArray names { "4/1", "2/1", "1/1", "1/2", "1/4", "1/8", "1/16", "1/32",
+                                           "1/4T", "1/8T", "1/16T", "1/4D", "1/8D", "1/16D" };
+    return names;
+}
+
+juce::String lfoParamID (int lfo, const char* suffix)
+{
+    return "lfo" + juce::String (lfo) + suffix;
+}
+
 const juce::StringArray& keyNames()
 {
     static const juce::StringArray names { "C", "C#", "D", "D#", "E", "F",
@@ -267,6 +292,86 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     layout.add (std::make_unique<AudioParameterChoice> (pid (ParamIDs::portaMode), "Portamento Mode", StringArray { "Always", "Legato" }, 0));
     layout.add (std::make_unique<AudioParameterInt> (pid (ParamIDs::bendRange), "Pitch Bend Range", 0, 24, 2,
                                                     AudioParameterIntAttributes().withLabel ("st")));
+
+    // ---- Moduladores
+    auto bip = [&] (const juce::String& id, const String& name, float def)
+    {
+        layout.add (std::make_unique<AudioParameterFloat> (pid (id), name, NormalisableRange<float> (-100.0f, 100.0f, 0.1f), def,
+                                                          AudioParameterFloatAttributes().withLabel ("%")));
+    };
+    auto hz = [&] (const char* id, const String& name, float lo, float hi, float centre, float def)
+    {
+        NormalisableRange<float> r (lo, hi, 0.001f);
+        r.setSkewForCentre (centre);
+        layout.add (std::make_unique<AudioParameterFloat> (pid (id), name, r, def,
+                                                          AudioParameterFloatAttributes().withLabel ("Hz")));
+    };
+    for (int l = 1; l <= 2; ++l)
+    {
+        const String n = "LFO " + String (l) + " ";
+        layout.add (std::make_unique<AudioParameterChoice> (pid (lfoParamID (l, "Shape")), n + "Shape", lfoShapeNames(), l == 1 ? 0 : 1));
+        layout.add (std::make_unique<AudioParameterBool> (pid (lfoParamID (l, "Sync")), n + "Sync", l == 2));
+        NormalisableRange<float> r (0.01f, 20.0f, 0.001f);
+        r.setSkewForCentre (2.0f);
+        layout.add (std::make_unique<AudioParameterFloat> (pid (lfoParamID (l, "Rate")), n + "Rate", r, l == 1 ? 1.0f : 0.25f,
+                                                          AudioParameterFloatAttributes().withLabel ("Hz")));
+        layout.add (std::make_unique<AudioParameterChoice> (pid (lfoParamID (l, "Division")), n + "Division", divisionNames(), 4));
+        layout.add (std::make_unique<AudioParameterChoice> (pid (lfoParamID (l, "Dest")), n + "Destination", modDestNames(), 0));
+        bip (lfoParamID (l, "Amount"), n + "Amount", 0.0f);
+    }
+    ms (ParamIDs::envAttack, "Envelope Attack", 1.0f, 200.0f, 20.0f, 10.0f);
+    ms (ParamIDs::envRelease, "Envelope Release", 10.0f, 2000.0f, 200.0f, 150.0f);
+    layout.add (std::make_unique<AudioParameterChoice> (pid (ParamIDs::envDest), "Envelope Destination", modDestNames(), 0));
+    bip (ParamIDs::envAmount, "Envelope Amount", 0.0f);
+    pct (ParamIDs::modulation, "Modulation", 100.0f);
+    hz (ParamIDs::vibratoRate, "Vibrato Rate", 0.1f, 12.0f, 5.0f, 5.5f);
+    layout.add (std::make_unique<AudioParameterFloat> (pid (ParamIDs::vibratoDepth), "Vibrato Depth",
+                                                      NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f,
+                                                      AudioParameterFloatAttributes().withLabel ("ct")));
+    ms (ParamIDs::vibratoDelay, "Vibrato Delay", 0.0f, 2000.0f, 300.0f, 300.0f);
+
+    // ---- FX RACK
+    pct (ParamIDs::fxAmount, "FX Amount", 100.0f);
+    layout.add (std::make_unique<AudioParameterBool> (pid (ParamIDs::chorusOn), "Chorus On", false));
+    layout.add (std::make_unique<AudioParameterChoice> (pid (ParamIDs::chorusMode), "Chorus Mode", StringArray { "Doubler", "Chorus", "Wide" }, 0));
+    pct (ParamIDs::chorusDepth, "Chorus Depth", 50.0f);
+    hz (ParamIDs::chorusRate, "Chorus Rate", 0.05f, 5.0f, 0.8f, 0.8f);
+    pct (ParamIDs::chorusMix, "Chorus Mix", 50.0f);
+    layout.add (std::make_unique<AudioParameterBool> (pid (ParamIDs::driveOn), "Drive On", false));
+    layout.add (std::make_unique<AudioParameterChoice> (pid (ParamIDs::driveType), "Drive Type", StringArray { "Tape", "Tube", "Fuzz", "Bitcrush" }, 0));
+    db (ParamIDs::driveAmount, "Drive Amount", 0.0f, 36.0f, 12.0f);
+    pct (ParamIDs::driveTone, "Drive Tone", 70.0f);
+    pct (ParamIDs::driveMix, "Drive Mix", 100.0f);
+    layout.add (std::make_unique<AudioParameterBool> (pid (ParamIDs::filterOn), "Filter On", false));
+    layout.add (std::make_unique<AudioParameterChoice> (pid (ParamIDs::filterType), "Filter Type", StringArray { "Low Pass", "High Pass", "Band Pass" }, 0));
+    hz (ParamIDs::filterCutoff, "Filter Cutoff", 20.0f, 20000.0f, 1000.0f, 2000.0f);
+    pct (ParamIDs::filterResonance, "Filter Resonance", 20.0f);
+    layout.add (std::make_unique<AudioParameterBool> (pid (ParamIDs::delayOn), "Delay On", false));
+    layout.add (std::make_unique<AudioParameterBool> (pid (ParamIDs::delaySync), "Delay Sync", true));
+    ms (ParamIDs::delayTime, "Delay Time", 1.0f, 2000.0f, 300.0f, 375.0f);
+    layout.add (std::make_unique<AudioParameterChoice> (pid (ParamIDs::delayDivision), "Delay Division", divisionNames(), 12)); // 1/8D
+    layout.add (std::make_unique<AudioParameterFloat> (pid (ParamIDs::delayFeedback), "Delay Feedback",
+                                                      NormalisableRange<float> (0.0f, 95.0f, 0.1f), 35.0f,
+                                                      AudioParameterFloatAttributes().withLabel ("%")));
+    layout.add (std::make_unique<AudioParameterBool> (pid (ParamIDs::delayPingPong), "Delay Ping-Pong", false));
+    hz (ParamIDs::delayHighCut, "Delay High Cut", 1000.0f, 20000.0f, 6000.0f, 8000.0f);
+    hz (ParamIDs::delayLowCut, "Delay Low Cut", 20.0f, 2000.0f, 200.0f, 150.0f);
+    pct (ParamIDs::delayMix, "Delay Mix", 25.0f);
+    layout.add (std::make_unique<AudioParameterBool> (pid (ParamIDs::reverbOn), "Reverb On", false));
+    layout.add (std::make_unique<AudioParameterChoice> (pid (ParamIDs::reverbType), "Reverb Type", StringArray { "Room", "Plate", "Hall" }, 1));
+    pct (ParamIDs::reverbSize, "Reverb Size", 50.0f);
+    {
+        NormalisableRange<float> r (0.2f, 12.0f, 0.01f);
+        r.setSkewForCentre (2.0f);
+        layout.add (std::make_unique<AudioParameterFloat> (pid (ParamIDs::reverbDecay), "Reverb Decay", r, 2.0f,
+                                                          AudioParameterFloatAttributes().withLabel ("s")));
+    }
+    ms (ParamIDs::reverbPreDelay, "Reverb Pre-Delay", 0.0f, 200.0f, 30.0f, 20.0f);
+    pct (ParamIDs::reverbDamping, "Reverb Damping", 50.0f);
+    pct (ParamIDs::reverbMix, "Reverb Mix", 20.0f);
+    layout.add (std::make_unique<AudioParameterFloat> (pid (ParamIDs::tone), "Tone",
+                                                      NormalisableRange<float> (-100.0f, 100.0f, 1.0f), 0.0f));
+    layout.add (std::make_unique<AudioParameterBool> (pid (ParamIDs::limiter), "Limiter", true));
 
     layout.add (std::make_unique<AudioParameterFloat> (
         pid (ParamIDs::mix), "Mix", NormalisableRange<float> (0.0f, 100.0f, 0.1f), 100.0f,

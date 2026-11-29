@@ -81,6 +81,51 @@ namespace ParamIDs
     inline constexpr const char* portaMode    = "portaMode";      // Always / Legato
     inline constexpr const char* bendRange    = "bendRange";
 
+    // Moduladores (fase 5): lfo1*/lfo2* = Shape, Sync, Rate, Division, Dest, Amount
+    inline constexpr const char* envAttack    = "envAttack";
+    inline constexpr const char* envRelease   = "envRelease";
+    inline constexpr const char* envDest      = "envDest";
+    inline constexpr const char* envAmount    = "envAmount";
+    inline constexpr const char* modulation   = "modulation";   // macro MODULATION
+    inline constexpr const char* vibratoRate  = "vibratoRate";
+    inline constexpr const char* vibratoDepth = "vibratoDepth";
+    inline constexpr const char* vibratoDelay = "vibratoDelay";
+
+    // FX RACK (fase 5)
+    inline constexpr const char* fxAmount      = "fxAmount";     // macro FX AMOUNT
+    inline constexpr const char* chorusOn      = "chorusOn";
+    inline constexpr const char* chorusMode    = "chorusMode";
+    inline constexpr const char* chorusDepth   = "chorusDepth";
+    inline constexpr const char* chorusRate    = "chorusRate";
+    inline constexpr const char* chorusMix     = "chorusMix";
+    inline constexpr const char* driveOn       = "driveOn";
+    inline constexpr const char* driveType     = "driveType";
+    inline constexpr const char* driveAmount   = "driveAmount";
+    inline constexpr const char* driveTone     = "driveTone";
+    inline constexpr const char* driveMix      = "driveMix";
+    inline constexpr const char* filterOn      = "filterOn";
+    inline constexpr const char* filterType    = "filterType";
+    inline constexpr const char* filterCutoff  = "filterCutoff";
+    inline constexpr const char* filterResonance = "filterResonance";
+    inline constexpr const char* delayOn       = "delayOn";
+    inline constexpr const char* delaySync     = "delaySync";
+    inline constexpr const char* delayTime     = "delayTime";
+    inline constexpr const char* delayDivision = "delayDivision";
+    inline constexpr const char* delayFeedback = "delayFeedback";
+    inline constexpr const char* delayPingPong = "delayPingPong";
+    inline constexpr const char* delayHighCut  = "delayHighCut";
+    inline constexpr const char* delayLowCut   = "delayLowCut";
+    inline constexpr const char* delayMix      = "delayMix";
+    inline constexpr const char* reverbOn      = "reverbOn";
+    inline constexpr const char* reverbType    = "reverbType";
+    inline constexpr const char* reverbSize    = "reverbSize";
+    inline constexpr const char* reverbDecay   = "reverbDecay";
+    inline constexpr const char* reverbPreDelay = "reverbPreDelay";
+    inline constexpr const char* reverbDamping = "reverbDamping";
+    inline constexpr const char* reverbMix     = "reverbMix";
+    inline constexpr const char* tone          = "tone";
+    inline constexpr const char* limiter       = "limiter";
+
     // Saida
     inline constexpr const char* mix        = "mix";
     inline constexpr const char* outputGain = "output";
@@ -105,6 +150,12 @@ const juce::StringArray& vocoderStyleNames();
 const juce::StringArray& synthNotesNames();
 const juce::StringArray& vocoderBandNames();
 int vocoderBandCount (int index);
+const juce::StringArray& lfoShapeNames();
+const juce::StringArray& modDestNames();
+const juce::StringArray& divisionNames();
+
+// Parametros dos LFOs (lfo = 1..2): lfo1Shape, lfo1Sync, lfo1Rate, lfo1Division, lfo1Dest, lfo1Amount
+juce::String lfoParamID (int lfo, const char* suffix);
 
 /** Faixa de busca do detector (Hz) para cada opcao de vocalRange. */
 std::pair<float, float> vocalRangeHz (int index);

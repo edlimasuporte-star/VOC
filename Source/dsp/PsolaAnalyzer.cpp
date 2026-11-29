@@ -12,7 +12,7 @@ namespace
 void PsolaAnalyzer::prepare (double sampleRate, int latency, float minHz, float maxExtraDelaySeconds)
 {
     sr = sampleRate;
-    latencySamples = std::max (16, latency);
+    latencySamples = latencyCapacity = std::max (16, latency);
     maxPeriodSamples = (float) (sr / std::max (30.0f, minHz));
     defaultPeriod = (float) (sr * 0.005); // 200 Hz em trechos unvoiced
 
@@ -41,6 +41,12 @@ void PsolaAnalyzer::reset()
     voiced = false; voicedGain = 0.0f;
     std::fill (std::begin (periodChunk), std::end (periodChunk), defaultPeriod);
     std::fill (std::begin (voicedChunk), std::end (voicedChunk), 0.0f);
+}
+
+void PsolaAnalyzer::setLatency (int latency) noexcept
+{
+    latencySamples = std::clamp (latency, 16, latencyCapacity);
+    reset();
 }
 
 void PsolaAnalyzer::setPeriod (float p, bool isVoiced) noexcept

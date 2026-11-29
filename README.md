@@ -2,7 +2,7 @@
 
 Sintetizador / ressintetizador vocal em tempo real (VST3, AU, Standalone) para Windows 10/11 e macOS 11+ (Universal: Apple Silicon + Intel).
 
-> **Estado atual: fase 4 de 8** — afinação estilo Auto-Tune (KEY/SCALE, modo MIDI, Key Follow), harmonizador com 4 vozes (6 modos, coro, arpejador), FORMANT e **vocoder com carrier synth** (4 estilos, incluindo Talk Box por LPC, sidechain, sibilância e ruído). Latência de 9 ms (432 amostras a 48 kHz). Moduladores, efeitos e a interface definitiva entram nas próximas fases. A interface atual é provisória: o botão EDIT mostra a lista completa de parâmetros.
+> **Estado atual: fase 5 de 8** — afinação estilo Auto-Tune (KEY/SCALE, modo MIDI, Key Follow), harmonizador com 4 vozes (6 modos, coro, arpejador), FORMANT, vocoder com carrier synth (4 estilos, incluindo Talk Box por LPC, sidechain, sibilância e ruído), **moduladores** (2 LFOs, seguidor de envelope, vibrato), **FX RACK** (doubler/chorus, drive, filtro, delay, reverb, tone e limiter) e **modo LIVE/STUDIO** (9 ms / 29 ms de latência). A interface definitiva e os presets entram nas próximas fases. A interface atual é provisória: o botão EDIT mostra a lista completa de parâmetros.
 
 ## Compilar
 
@@ -54,7 +54,7 @@ Assinatura e notarização no macOS são ativadas automaticamente quando estes s
 | `custom0`…`custom11` | Custom C … Custom B | On / Off | Teclas da escala Custom (absolutas, não dependem da Key) |
 | `mix` | Mix | 0–100 % | Seco / processado |
 | `output` | Output Gain | −24 a +12 dB | Ganho de saída |
-| `liveMode` | Engine Mode | Live / Studio | (algoritmo Studio entra na fase 5) |
+| `liveMode` | Engine Mode | Live / Studio | **Live:** 9 ms de latência (palco). **Studio:** 29 ms; as decisões de afinação chegam alinhadas com o áudio (trocas de nota mais limpas), coro completo de 8 × 8 vozes. A troca é feita sem clique e o host é avisado da nova latência |
 | `bypass` | Bypass | On / Off | Sem clique (crossfade de 10 ms), mantendo a latência |
 
 ### Harmonizador (fase 3)
@@ -118,6 +118,32 @@ O macro **FORMANT** também move os formantes do vocoder (voz de criança ↔ gi
 - **Talk box com instrumento:** Vocoder Style *Talk Box*, Carrier Source *Sidechain*; no Ableton, no device do VOC escolha a faixa do synth/guitarra em *Sidechain*.
 - **Coral sintético:** Synth Notes *Voice + Harmony*, Harmony Mode *Scale*, vozes 1–4 ligadas, VOCODER 100 %, HARMONY 0–30 %, Osc 1 Supersaw.
 
+### Moduladores (fase 5)
+
+| ID | Nome no host | Valores | Função |
+|---|---|---|---|
+| `lfo1…`, `lfo2…` `Shape` / `Sync` / `Rate` / `Division` | LFO N Shape / Sync / Rate / Division | Sine, Triangle, Saw Up, Saw Down, Square, Random / On-Off / 0,01–20 Hz / 4/1 … 1/16D | Com Sync ligado e o transporte tocando, o LFO fica travado no compasso do host |
+| `lfo1Dest` / `lfo1Amount` (idem LFO 2) | LFO N Destination / Amount | Off, Pitch, Formant, Filter Cutoff, Vocoder Level, Harmony Level, Volume, Pan, Pulse Width / −100…+100 % | Destino e profundidade (100 % = ±12 st em Pitch/Formant, ±4 oitavas no cutoff) |
+| `envAttack` / `envRelease` / `envDest` / `envAmount` | Envelope … | ms / destinos acima / −100…+100 % | Seguidor de envelope da voz: quanto mais forte o canto, mais modula (ex.: abre o filtro) |
+| `modulation` | Modulation | 0–100 % | Macro MODULATION: escala todos os moduladores |
+| `vibratoRate` / `vibratoDepth` / `vibratoDelay` | Vibrato … | 0,1–12 Hz / 0–100 ct / 0–2000 ms | Vibrato na voz, nas harmonias e no synth; entra suavemente depois do atraso, a cada nota |
+
+### FX RACK (fase 5)
+
+Ordem fixa, no sinal processado (o MIX continua misturando a voz original seca):
+**Doubler/Chorus → Drive → Filter → Delay → Reverb**, e no fim de tudo **Tone → Limiter**. Cada unidade liga/desliga sem clique; as caudas somem em 30 ms.
+
+| ID | Nome no host | Valores | Função |
+|---|---|---|---|
+| `fxAmount` | FX Amount | 0–100 % | Macro FX AMOUNT: quantidade de todos os efeitos |
+| `chorusOn`, `chorusMode`, `chorusDepth`, `chorusRate`, `chorusMix` | Chorus … | Doubler, Chorus, Wide | Doubler = dobra de gravação; Chorus = 2 vozes moduladas; Wide = abre o estéreo e some no mono |
+| `driveOn`, `driveType`, `driveAmount`, `driveTone`, `driveMix` | Drive … | Tape, Tube, Fuzz, Bitcrush / 0–36 dB | Saturação com compensação de nível |
+| `filterOn`, `filterType`, `filterCutoff`, `filterResonance` | Filter … | Low Pass, High Pass, Band Pass / 20 Hz–20 kHz | Filtro de saída com ressonância (alvo dos moduladores) |
+| `delayOn`, `delaySync`, `delayTime`, `delayDivision`, `delayFeedback`, `delayPingPong`, `delayHighCut`, `delayLowCut`, `delayMix` | Delay … | ms ou divisão do BPM | Delay com ping-pong e filtros no retorno |
+| `reverbOn`, `reverbType`, `reverbSize`, `reverbDecay`, `reverbPreDelay`, `reverbDamping`, `reverbMix` | Reverb … | Room, Plate, Hall / 0,2–12 s | Reverb algorítmico (rede de 8 linhas) |
+| `tone` | Tone | −100 (escuro) … +100 (brilhante) | Inclinação de agudos/graves (±6 dB) |
+| `limiter` | Limiter | On / Off (padrão On) | Limiter de pico no fim da cadeia, teto em −0,1 dBFS |
+
 `key` e `scale` são os dois primeiros parâmetros (aparecem no topo do device no Ableton) e usam IDs com versão, para que automações continuem válidas em atualizações.
 
 ## Uso no Ableton Live (afinação)
@@ -136,7 +162,7 @@ O macro **FORMANT** também move os formantes do vocoder (voz de criança ↔ gi
 2. ✅ Detecção de pitch + correção (KEY/SCALE, modo MIDI)
 3. ✅ Harmonizador (Scale/MIDI/Chord), 4 vozes
 4. ✅ Carrier synth + vocoder + formant + ruído
-5. Moduladores, efeitos, modo LIVE/STUDIO
+5. ✅ Moduladores, efeitos, modo LIVE/STUDIO
 6. UI Vintage Rack + visualizador do capacete + knob KEY
 7. Presets de fábrica, gerenciador e botão MIND
 8. Testes, otimização, instaladores e Release v1.0.0
