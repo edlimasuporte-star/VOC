@@ -5,6 +5,7 @@ add_executable(VOCTests
     HarmonyTests.cpp
     VocoderTests.cpp
     FxModTests.cpp
+    EditorTests.cpp
 )
 
 target_compile_features(VOCTests PRIVATE cxx_std_20)

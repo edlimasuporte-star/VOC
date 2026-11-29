@@ -64,7 +64,31 @@ public:
         std::atomic<int>   targetNote  { -1 };
         std::atomic<float> shiftSemitones { 0.0f };
         std::atomic<bool>  voiced      { false };
+        std::atomic<float> inputPeak   { 0.0f };  // maximo desde a ultima leitura da UI (exchange)
+        std::atomic<float> outputPeak  { 0.0f };
     };
+    /** Le e zera o pico (chamado pela UI). */
+    float takeInputPeak() noexcept  { return meters.inputPeak.exchange (0.0f, std::memory_order_relaxed); }
+    float takeOutputPeak() noexcept { return meters.outputPeak.exchange (0.0f, std::memory_order_relaxed); }
+
+    //==============================================================================
+    // MIDI Learn (clique direito em qualquer controle). O audio thread so grava
+    // atomics; os parametros sao alterados no message thread (timer).
+    void startMidiLearn (const juce::String& paramID);
+    void cancelMidiLearn() noexcept { learnTarget.store (-1); }
+    void clearMidiLearn (const juce::String& paramID);
+    /** CC mapeado para o parametro, ou -1. */
+    int getMidiLearnCC (const juce::String& paramID) const;
+    bool isMidiLearning (const juce::String& paramID) const;
+    /** ID do parametro aguardando um CC (vazio se nenhum). */
+    juce::String getMidiLearnTargetID() const;
+
+    // Preferencias de UI salvas no projeto
+    static constexpr const char* kUiAnimation = "uiAnimation";
+    static constexpr const char* kUiScale     = "uiScale";
+
+    /** Tarefas do message thread (latencia, Key Follow, MIDI Learn). Chamado pelo timer; publico para testes. */
+    void runMessageThreadTasks() { timerCallback(); }
     const Meters& getMeters() const noexcept { return meters; }
     float getOutputLevel() const noexcept { return meters.outputLevel.load (std::memory_order_relaxed); }
 
@@ -269,6 +293,18 @@ private:
     std::atomic<int> pendingHostKey { -1 };
 
     Meters meters;
+
+    static constexpr int kNumCC = 128;
+    juce::Array<juce::RangedAudioParameter*> learnParams;   // indice -> parametro
+    std::array<std::atomic<int>, kNumCC> ccMap;             // cc -> indice, -1 = livre
+    std::array<std::atomic<int>, kNumCC> pendingCC;         // valor 0..127, -1 = nada
+    std::atomic<int> learnTarget { -1 }, learnedCC { -1 };
+    int indexOfParam (const juce::String& paramID) const;
+    static void storeMax (std::atomic<float>& a, float v) noexcept
+    {
+        auto cur = a.load (std::memory_order_relaxed);
+        while (v > cur && ! a.compare_exchange_weak (cur, v, std::memory_order_relaxed)) {}
+    }
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VOCAudioProcessor)
 };

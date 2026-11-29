@@ -2,7 +2,7 @@
 
 Sintetizador / ressintetizador vocal em tempo real (VST3, AU, Standalone) para Windows 10/11 e macOS 11+ (Universal: Apple Silicon + Intel).
 
-> **Estado atual: fase 5 de 8** — afinação estilo Auto-Tune (KEY/SCALE, modo MIDI, Key Follow), harmonizador com 4 vozes (6 modos, coro, arpejador), FORMANT, vocoder com carrier synth (4 estilos, incluindo Talk Box por LPC, sidechain, sibilância e ruído), **moduladores** (2 LFOs, seguidor de envelope, vibrato), **FX RACK** (doubler/chorus, drive, filtro, delay, reverb, tone e limiter) e **modo LIVE/STUDIO** (9 ms / 29 ms de latência). A interface definitiva e os presets entram nas próximas fases. A interface atual é provisória: o botão EDIT mostra a lista completa de parâmetros.
+> **Estado atual: fase 6 de 8**: afinação estilo Auto-Tune (KEY/SCALE, modo MIDI, Key Follow), harmonizador com 4 vozes (6 modos, coro, arpejador), FORMANT, vocoder com carrier synth (4 estilos, incluindo Talk Box por LPC, sidechain, sibilância e ruído), moduladores (2 LFOs, seguidor de envelope, vibrato), FX RACK, modo LIVE/STUDIO (9 ms / 29 ms) e a **interface Vintage Rack definitiva**, com visualizador do capacete, knob KEY, gaveta EDIT e MIDI Learn. Presets de fábrica, gerenciador e botão MIND entram na fase 7.
 
 ## Compilar
 
@@ -146,10 +146,32 @@ Ordem fixa, no sinal processado (o MIX continua misturando a voz original seca):
 
 `key` e `scale` são os dois primeiros parâmetros (aparecem no topo do device no Ableton) e usam IDs com versão, para que automações continuem válidas em atualizações.
 
+## Interface (fase 6)
+
+Layout **Vintage Rack**, 960 × 560, redimensionável de 75% a 200% (canto inferior direito). Tudo é vetorial, inclusive em Retina e 4K. O tamanho escolhido fica salvo no projeto.
+
+| Elemento | O que faz |
+|---|---|
+| Chave alavanca + lâmpada | Liga/desliga o efeito (parâmetro `bypass`, com crossfade). Alavanca para cima e lâmpada acesa = ligado |
+| Barra de presets (‹ › e visor) + **MIND** | Visual pronto; o gerenciador de presets e o MIND entram na fase 7 |
+| Tela do capacete | Viseira mostra a tonalidade. Em silêncio fica apagada, com a tonalidade bem fraca. Ao cantar, acende em âmbar e o capacete sobe de acordo com o nível. Embaixo, a forma de onda é desenhada da esquerda para a direita e depois rola, mostrando ~7 s de histórico |
+| **TUNE / HARMONY / FORMANT / MIX** | Os 4 macros, com escala de 0 a 10 e o número atual em laranja. Arraste para girar; duplo clique volta ao padrão |
+| **KEY** | Seletor de 12 posições. Clique avança uma tonalidade; arrastar ou a roda do mouse giram |
+| **MAJ / MIN** | Escala maior/menor. As outras escalas ficam em EDIT → PITCH |
+| **AUTO / MIDI** | Modo da afinação |
+| **FX** | Abre a gaveta direto no FX RACK |
+| **EDIT** | Gaveta com todos os parâmetros, em abas: PITCH (incluindo o Note Mapper da escala personalizada), HARMONY, VOICES, SYNTH, VOCODER, MOD, FX RACK e SETUP |
+
+- **MIDI Learn:** clique com o botão direito em qualquer controle → *MIDI Learn* e mova um knob/fader do controlador (CC). O controle pisca em laranja enquanto espera. *Clear MIDI Mapping* remove a associação. Os mapeamentos ficam salvos no projeto. O KEY por CC respeita os 12 passos.
+- **Desligar a animação** (economia de CPU no palco): EDIT → SETUP → *ANIMATION*. A preferência fica salva no projeto.
+- Fontes: DM Mono e Archivo Black (SIL Open Font License, licenças em `Resources/fonts`).
+- Para revisar a interface sem DAW: `build/tests/VOCTests --snapshot <pasta> [escala]` gera PNGs da tela principal e de cada aba da gaveta.
+
 ## Uso no Ableton Live (afinação)
 
 - **Automação / clip envelope da tonalidade:** automatize `Key` e `Scale` na faixa (Arrangement) ou num clip envelope (Session). O host mostra os nomes ("C#", "Minor").
-- **MIDI Map:** Cmd/Ctrl+M, clique no parâmetro Key no device e gire um knob do controlador. Os 12 passos são respeitados.
+- **MIDI Map:** Cmd/Ctrl+M, clique no parâmetro Key no device e gire um knob do controlador. Os 12 passos são respeitados. Também dá para usar o MIDI Learn do próprio VOC (botão direito no knob KEY).
+- **Macro de Audio Effect Rack:** agrupe o VOC num rack, clique com o botão direito em `Key` (ou `Scale`) → *Map to Macro*.
 - **Mandar MIDI para o VOC** (modo MIDI da afinação ou modos MIDI da harmonia):
   1. Coloque o VOC na faixa de áudio da voz.
   2. Crie uma faixa MIDI. Em *MIDI To*, escolha a faixa da voz e, no segundo menu, **VOC**.
@@ -163,6 +185,6 @@ Ordem fixa, no sinal processado (o MIX continua misturando a voz original seca):
 3. ✅ Harmonizador (Scale/MIDI/Chord), 4 vozes
 4. ✅ Carrier synth + vocoder + formant + ruído
 5. ✅ Moduladores, efeitos, modo LIVE/STUDIO
-6. UI Vintage Rack + visualizador do capacete + knob KEY
+6. ✅ UI Vintage Rack + visualizador do capacete + knob KEY
 7. Presets de fábrica, gerenciador e botão MIND
 8. Testes, otimização, instaladores e Release v1.0.0

@@ -109,7 +109,13 @@ VOCAudioProcessor::VOCAudioProcessor()
     bypassParam = dynamic_cast<juce::AudioParameterBool*> (apvts.getParameter (bypass));
     jassert (bypassParam != nullptr);
 
-    startTimerHz (20);
+    for (auto* prm : getParameters())
+        if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (prm))
+            learnParams.add (r);
+    for (auto& c : ccMap) c.store (-1);
+    for (auto& c : pendingCC) c.store (-1);
+
+    startTimerHz (30);
 }
 
 VOCAudioProcessor::~VOCAudioProcessor()
@@ -226,6 +232,18 @@ void VOCAudioProcessor::handleMidi (const juce::MidiMessage& m) noexcept
 {
     const int ch = m.getChannel();
     const bool isKeyFollowChannel = keyFollowEnabledCache && ch == keyFollowChannelCache;
+
+    if (m.isController())
+    {
+        const int cc = m.getControllerNumber();
+        if (cc >= 0 && cc < kNumCC)
+        {
+            if (learnTarget.load (std::memory_order_relaxed) >= 0)
+                learnedCC.store (cc, std::memory_order_relaxed);
+            else if (ccMap[(size_t) cc].load (std::memory_order_relaxed) >= 0)
+                pendingCC[(size_t) cc].store (m.getControllerValue(), std::memory_order_relaxed);
+        }
+    }
 
     if (m.isNoteOn())
     {
@@ -837,8 +855,11 @@ void VOCAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     }
 
     const auto& det = detector.getResult();
+    const float outRms = buffer.getRMSLevel (0, 0, numSamples);
     meters.inputLevel.store (inRms, std::memory_order_relaxed);
-    meters.outputLevel.store (buffer.getRMSLevel (0, 0, numSamples), std::memory_order_relaxed);
+    meters.outputLevel.store (outRms, std::memory_order_relaxed);
+    storeMax (meters.inputPeak, inRms);
+    storeMax (meters.outputPeak, outRms);
     meters.voiced.store (det.voiced, std::memory_order_relaxed);
     meters.detectedHz.store (det.voiced ? det.frequency : 0.0f, std::memory_order_relaxed);
     meters.detectedMidi.store (det.midiNote, std::memory_order_relaxed);
@@ -861,6 +882,71 @@ void VOCAudioProcessor::timerCallback()
             p->setValueNotifyingHost (p->convertTo0to1 ((float) k));
             p->endChangeGesture();
         }
+
+    // MIDI Learn: associa o CC recebido ao parametro em aprendizado
+    const int learned = learnedCC.exchange (-1, std::memory_order_relaxed);
+    const int target = learnTarget.load();
+    if (learned >= 0 && target >= 0)
+    {
+        for (auto& c : ccMap)               // um parametro = um CC
+            if (c.load() == target) c.store (-1);
+        ccMap[(size_t) learned].store (target);
+        learnTarget.store (-1);
+    }
+
+    for (int cc = 0; cc < kNumCC; ++cc)
+    {
+        const int v = pendingCC[(size_t) cc].exchange (-1, std::memory_order_relaxed);
+        const int idx = ccMap[(size_t) cc].load();
+        if (v >= 0 && idx >= 0 && idx < learnParams.size())
+        {
+            auto* prm = learnParams[idx];
+            prm->beginChangeGesture();
+            prm->setValueNotifyingHost ((float) v / 127.0f);
+            prm->endChangeGesture();
+        }
+    }
+}
+
+int VOCAudioProcessor::indexOfParam (const juce::String& paramID) const
+{
+    for (int i = 0; i < learnParams.size(); ++i)
+        if (learnParams[i]->getParameterID() == paramID)
+            return i;
+    return -1;
+}
+
+void VOCAudioProcessor::startMidiLearn (const juce::String& paramID)
+{
+    learnedCC.store (-1);
+    learnTarget.store (indexOfParam (paramID));
+}
+
+void VOCAudioProcessor::clearMidiLearn (const juce::String& paramID)
+{
+    const int idx = indexOfParam (paramID);
+    for (auto& c : ccMap)
+        if (idx >= 0 && c.load() == idx) c.store (-1);
+}
+
+int VOCAudioProcessor::getMidiLearnCC (const juce::String& paramID) const
+{
+    const int idx = indexOfParam (paramID);
+    for (int cc = 0; cc < kNumCC; ++cc)
+        if (idx >= 0 && ccMap[(size_t) cc].load() == idx) return cc;
+    return -1;
+}
+
+juce::String VOCAudioProcessor::getMidiLearnTargetID() const
+{
+    const int t = learnTarget.load();
+    return (t >= 0 && t < learnParams.size()) ? learnParams[t]->getParameterID() : juce::String();
+}
+
+bool VOCAudioProcessor::isMidiLearning (const juce::String& paramID) const
+{
+    const int t = learnTarget.load();
+    return t >= 0 && t == indexOfParam (paramID);
 }
 
 juce::AudioProcessorEditor* VOCAudioProcessor::createEditor()
@@ -872,6 +958,17 @@ void VOCAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
     state.setProperty ("pluginVersion", JucePlugin_VersionString, nullptr);
+
+    juce::ValueTree learn ("MIDI_LEARN");
+    for (int cc = 0; cc < kNumCC; ++cc)
+    {
+        const int idx = ccMap[(size_t) cc].load();
+        if (idx >= 0 && idx < learnParams.size())
+            learn.appendChild (juce::ValueTree ("MAP", { { "cc", cc }, { "param", learnParams[idx]->getParameterID() } }), nullptr);
+    }
+    state.removeChild (state.getChildWithName ("MIDI_LEARN"), nullptr);
+    state.appendChild (learn, nullptr);
+
     if (auto xml = state.createXml())
         copyXmlToBinary (*xml, destData);
 }
@@ -880,7 +977,20 @@ void VOCAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
     if (auto xml = getXmlFromBinary (data, sizeInBytes))
         if (xml->hasTagName (apvts.state.getType()))
-            apvts.replaceState (juce::ValueTree::fromXml (*xml));
+        {
+            auto tree = juce::ValueTree::fromXml (*xml);
+            const auto learn = tree.getChildWithName ("MIDI_LEARN");
+            for (auto& c : ccMap) c.store (-1);
+            for (const auto& m : learn)
+            {
+                const int cc = m.getProperty ("cc", -1);
+                const int idx = indexOfParam (m.getProperty ("param").toString());
+                if (cc >= 0 && cc < kNumCC && idx >= 0)
+                    ccMap[(size_t) cc].store (idx);
+            }
+            tree.removeChild (learn, nullptr);
+            apvts.replaceState (tree);
+        }
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()

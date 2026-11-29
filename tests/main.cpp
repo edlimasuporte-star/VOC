@@ -3,13 +3,41 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "PluginProcessor.h"
 
+#include "PluginEditor.h"
+
 // Renderiza o editor em PNG (usado para revisar a UI sem abrir uma DAW).
-static int snapshot (const juce::File& dir)
+static int snapshot (const juce::File& dir, float scale)
 {
     VOCAudioProcessor p;
     p.setPlayConfigDetails (2, 2, 48000.0, 256);
     p.prepareToPlay (48000.0, 256);
-    std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor());
+    p.getAPVTS().getParameter ("key")->setValueNotifyingHost (p.getAPVTS().getParameter ("key")->convertTo0to1 (1.0f));
+    p.getAPVTS().getParameter ("scale")->setValueNotifyingHost (p.getAPVTS().getParameter ("scale")->convertTo0to1 (1.0f));
+    std::unique_ptr<juce::AudioProcessorEditor> base (p.createEditor());
+    auto* ed = dynamic_cast<VOCAudioProcessorEditor*> (base.get());
+    ed->setSize (juce::roundToInt (960 * scale), juce::roundToInt (560 * scale));
+    auto& rack = ed->getRack();
+
+    // "canta" uma frase sintetica (vogal com vibrato e pausas) para animar o capacete
+    juce::AudioBuffer<float> buf (2, 256);
+    juce::MidiBuffer midi;
+    double phase = 0.0;
+    for (int frame = 0; frame < 100; ++frame)
+    {
+        const bool sing = (frame / 8) % 5 != 0;
+        const float amp = sing ? 0.05f + 0.25f * std::abs (std::sin ((float) frame * 0.37f)) : 0.0f;
+        for (int b = 0; b < 6; ++b)
+        {
+            for (int i = 0; i < 256; ++i)
+            {
+                phase += 2.0 * juce::MathConstants<double>::pi * 220.0 / 48000.0;
+                const float s = amp * (float) (std::sin (phase) + 0.5 * std::sin (2.0 * phase) + 0.25 * std::sin (3.0 * phase));
+                buf.setSample (0, i, s); buf.setSample (1, i, s);
+            }
+            p.processBlock (buf, midi);
+        }
+        rack.tick (1.0f / 30.0f);
+    }
 
     auto save = [&] (const juce::String& name)
     {
@@ -23,15 +51,14 @@ static int snapshot (const juce::File& dir)
     };
 
     save ("editor_main.png");
-    for (auto* c : ed->getChildren())
-        if (auto* b = dynamic_cast<juce::TextButton*> (c))
-            if (b->getButtonText() == "EDIT")
-            {
-                b->setToggleState (true, juce::dontSendNotification);
-                if (b->onClick) b->onClick();
-            }
-    save ("editor_edit.png");
-    ed.reset();
+    const char* pages[] { "pitch", "harmony", "voices", "synth", "vocoder", "mod", "fx", "setup" };
+    for (int pg = 0; pg < 8; ++pg)
+    {
+        rack.openDrawer (pg);
+        for (int i = 0; i < 40; ++i) rack.tick (1.0f / 30.0f);
+        save (juce::String ("editor_drawer_") + pages[pg] + ".png");
+    }
+    base.reset();
     return 0;
 }
 
@@ -40,7 +67,7 @@ int main (int argc, char** argv)
     juce::ScopedJuceInitialiser_GUI init;
 
     if (argc >= 3 && juce::String (argv[1]) == "--snapshot")
-        return snapshot (juce::File (juce::String (argv[2])));
+        return snapshot (juce::File (juce::String (argv[2])), argc >= 4 ? (float) juce::String (argv[3]).getDoubleValue() : 1.0f);
 
     juce::UnitTestRunner runner;
     runner.setAssertOnFailure (false);

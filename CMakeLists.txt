@@ -54,6 +54,19 @@ juce_add_plugin(VOC
 
 juce_generate_juce_header(VOC)
 
+# Arte e fontes embutidas (fontes DM Mono e Archivo Black: SIL Open Font License)
+juce_add_binary_data(VOCAssets
+    NAMESPACE VOCBinary
+    HEADER_NAME VOCBinaryData.h
+    SOURCES
+        Resources/helmet.png
+        Resources/space_background.jpg
+        Resources/fonts/DMMono-Regular.ttf
+        Resources/fonts/DMMono-Medium.ttf
+        Resources/fonts/ArchivoBlack-Regular.ttf
+)
+set_target_properties(VOCAssets PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
+
 target_sources(VOC PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
@@ -66,6 +79,10 @@ target_sources(VOC PRIVATE
     Source/dsp/Vocoder.cpp
     Source/dsp/FxRack.cpp
     Source/dsp/PitchCorrector.cpp
+    Source/ui/VintageTheme.cpp
+    Source/ui/VintageControls.cpp
+    Source/ui/HelmetVisualizer.cpp
+    Source/ui/EditDrawer.cpp
 )
 
 target_include_directories(VOC PRIVATE Source)
@@ -78,6 +95,7 @@ target_compile_definitions(VOC PUBLIC
 
 target_link_libraries(VOC
     PRIVATE
+        VOCAssets
         juce::juce_audio_utils
         juce::juce_dsp
     PUBLIC
