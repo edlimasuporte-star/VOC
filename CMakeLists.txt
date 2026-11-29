@@ -6,7 +6,7 @@ if(APPLE AND NOT DEFINED CMAKE_OSX_ARCHITECTURES)
 endif()
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 
-project(VOC VERSION 1.0.0 LANGUAGES C CXX)
+project(VOC VERSION 1.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -81,6 +81,7 @@ target_sources(VOC PRIVATE
     Source/dsp/CarrierSynth.cpp
     Source/dsp/Vocoder.cpp
     Source/dsp/FxRack.cpp
+    Source/dsp/Orbit.cpp
     Source/dsp/PitchCorrector.cpp
     Source/presets/PresetManager.cpp
     Source/presets/MindEngine.cpp

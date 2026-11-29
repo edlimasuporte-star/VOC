@@ -2,14 +2,14 @@
 
 Sintetizador / ressintetizador vocal em tempo real (VST3, AU, Standalone) para Windows 10/11 e macOS 11+ (Universal: Apple Silicon + Intel).
 
-> **Versão 1.0.0.** Afinação estilo Auto-Tune (KEY/SCALE, modo MIDI, Key Follow), harmonizador com 4 vozes, FORMANT, vocoder com carrier synth (incluindo Talk Box), moduladores, FX RACK, modo LIVE/STUDIO (9 ms / 29 ms), interface Vintage Rack com capacete e knob KEY, MIDI Learn, 32 presets de fábrica, gerenciador de presets, Program Change e o botão MIND.
+> **Versão 1.1.0.** Afinação estilo Auto-Tune (KEY/SCALE, modo MIDI, Key Follow), harmonizador com 4 vozes, FORMANT, vocoder com carrier synth (incluindo Talk Box), moduladores, FX RACK, modo LIVE/STUDIO (9 ms / 29 ms), interface Vintage Rack com capacete e knob KEY, MIDI Learn, o módulo espacial **ORBIT**, 40 presets de fábrica, gerenciador de presets, Program Change e o botão MIND.
 
 ## Instalação
 
 Baixe os instaladores na página de [Releases](https://github.com/edlimasuporte-star/VOC/releases):
 
-- **macOS:** `VOC-1.0.0-macOS.pkg`. Instala o VST3 em `/Library/Audio/Plug-Ins/VST3`, o AU em `/Library/Audio/Plug-Ins/Components` e o app em `/Applications` (em *Personalizar* dá para escolher os componentes).
-- **Windows:** `VOC-1.0.0-Windows-Setup.exe`. Instala o VST3 em `C:\Program Files\Common Files\VST3` e o app Standalone em `C:\Program Files\THEEDLIMA\VOC`.
+- **macOS:** `VOC-1.1.0-macOS.pkg`. Instala o VST3 em `/Library/Audio/Plug-Ins/VST3`, o AU em `/Library/Audio/Plug-Ins/Components` e o app em `/Applications` (em *Personalizar* dá para escolher os componentes).
+- **Windows:** `VOC-1.1.0-Windows-Setup.exe`. Instala o VST3 em `C:\Program Files\Common Files\VST3` e o app Standalone em `C:\Program Files\THEEDLIMA\VOC`.
 
 Depois de instalar, reescaneie os plugins na DAW (Ableton Live: *Settings → Plug-Ins → Rescan*). O VOC aparece em **THEEDLIMA**.
 
@@ -40,7 +40,7 @@ Binários gerados em `build/VOC_artefacts/Release/` (`VST3/VOC.vst3`, `AU/VOC.co
 
 ### Liberar no Gatekeeper (builds sem assinatura)
 
-Builds do CI sem os secrets da Apple não são assinados nem notarizados. Para o `.pkg`, clique com o botão direito → *Abrir* (ou *Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim*). Para os plugins copiados à mão, rode:
+Builds do CI sem os secrets da Apple não são assinados nem notarizados. Para o `.pkg`: no **macOS 15 ou mais novo**, tente abrir, feche o aviso e vá em *Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim*; no macOS 14 ou anterior, clique com o botão direito → *Abrir*. Para os plugins copiados à mão, rode:
 
 ```bash
 xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/VOC.vst3 ~/Library/Audio/Plug-Ins/Components/VOC.component
@@ -53,7 +53,7 @@ xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/VOC.vst3 ~/Library/
 Cada build gera os instaladores (`.pkg` no macOS com `installer/macos/build_pkg.sh`, `.exe` no Windows com Inno Setup a partir de `installer/windows/VOC.iss`) e os `.zip`. Uma tag `v*` publica tudo numa GitHub Release, com as notas de `docs/RELEASE_NOTES.md`:
 
 ```bash
-git tag v1.0.0 && git push origin v1.0.0
+git tag v1.1.0 && git push origin v1.1.0
 ```
 
 Assinatura e notarização no macOS são ativadas automaticamente quando estes secrets existem no repositório: `APPLE_DEVELOPER_ID` (ex.: `Developer ID Application: Nome (TEAMID)`), `APPLE_INSTALLER_ID` (ex.: `Developer ID Installer: Nome (TEAMID)`, assina o `.pkg`), `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` (senha de app), `APPLE_ID`, `APPLE_CERT_P12` (certificados Developer ID Application + Installer exportados em `.p12`, em base64) e `APPLE_CERT_PASSWORD`.
@@ -162,6 +162,8 @@ Ordem fixa, no sinal processado (o MIX continua misturando a voz original seca):
 | `filterOn`, `filterType`, `filterCutoff`, `filterResonance` | Filter … | Low Pass, High Pass, Band Pass / 20 Hz–20 kHz | Filtro de saída com ressonância (alvo dos moduladores) |
 | `delayOn`, `delaySync`, `delayTime`, `delayDivision`, `delayFeedback`, `delayPingPong`, `delayHighCut`, `delayLowCut`, `delayMix` | Delay … | ms ou divisão do BPM | Delay com ping-pong e filtros no retorno |
 | `reverbOn`, `reverbType`, `reverbSize`, `reverbDecay`, `reverbPreDelay`, `reverbDamping`, `reverbMix` | Reverb … | Room, Plate, Hall / 0,2–12 s | Reverb algorítmico (rede de 8 linhas) |
+| `orbitOn`, `orbitMode`, `orbitMix`, `orbitTime`, `orbitSync`, `orbitDivision`, `orbitFeedback`, `orbitFreeze` | Orbit … | Wide Echo, Dense Hall, Bloom, Shimmer, Dark Tail, Cloud / 20 ms–2 s | **ORBIT (v1.1):** delays e reverbs espaciais de cauda longa, depois do reverb |
+| `orbitDensity`, `orbitWidth`, `orbitLowCut`, `orbitHighCut`, `orbitModRate`, `orbitModDepth`, `orbitDuck` | Orbit … | 0–100% / Hz | Difusão, largura, filtros na cauda, modulação e ducking (abaixa enquanto a voz canta) |
 | `tone` | Tone | −100 (escuro) … +100 (brilhante) | Inclinação de agudos/graves (±6 dB) |
 | `limiter` | Limiter | On / Off (padrão On) | Limiter de pico no fim da cadeia, teto em −0,1 dBFS |
 
@@ -190,22 +192,22 @@ Layout **Vintage Rack**, 960 × 560, redimensionável de 75% a 200% (canto infer
 
 ## Presets (fase 7)
 
-### Presets de fábrica (32)
+### Presets de fábrica (40)
 
-| POP | ALTERNATIVE | INDIE | ELECTRONIC |
-|---|---|---|---|
-| Glass Choir | Timber Stack ¹ | Folk Ghost | Robot Gospel |
-| Neon Halo | Hollow Cathedral | Porch Light | Chrome Lead |
-| Sugar Stack | Paper Lungs ¹ | Linen Thirds | Laser Saw |
-| Radio Shine | Static Psalm ¹ | Attic Tape | Circuit Preacher |
-| Bright Duet | Low Tide Choir | Slow River | Digital Halo |
-| Satin Fifths | Broken Organ ¹ | Wool Sweater | Bit Pilot |
-| Sparkle Doubles | Ghost Parade ¹ | Campfire Doubles | Hyperdrive Choir |
-| Arena Lift | Velvet Machine | Morning Fog | Night Runner |
+| POP | ALTERNATIVE | INDIE | ELECTRONIC | SPACE (v1.1, ORBIT) |
+|---|---|---|---|---|
+| Glass Choir | Timber Stack ¹ | Folk Ghost | Robot Gospel | Event Horizon |
+| Neon Halo | Hollow Cathedral | Porch Light | Chrome Lead | Zero Gravity |
+| Sugar Stack | Paper Lungs ¹ | Linen Thirds | Laser Saw | Star Choir |
+| Radio Shine | Static Psalm ¹ | Attic Tape | Circuit Preacher | Deep Field |
+| Bright Duet | Low Tide Choir | Slow River | Digital Halo | Slingshot |
+| Satin Fifths | Broken Organ ¹ | Wool Sweater | Bit Pilot | Nebula Drift |
+| Sparkle Doubles | Ghost Parade ¹ | Campfire Doubles | Hyperdrive Choir | Moon Relay |
+| Arena Lift | Velvet Machine | Morning Fog | Night Runner | Solar Wind |
 
 ¹ Usam MIDI polifônico (harmonia ou notas do synth vindas de uma faixa MIDI; veja "Mandar MIDI para o VOC").
 
-- POP: correção rápida, harmonias em 3ª e 5ª, brilho. ALTERNATIVE: pilhas de vocoder corais, formant baixo. INDIE: correção natural, harmonias folk suaves, doubler e reverb. ELECTRONIC: hard tune (0 ms), supersaw, robô, vocoder de 32/40 bandas.
+- POP: correção rápida, harmonias em 3ª e 5ª, brilho. ALTERNATIVE: pilhas de vocoder corais, formant baixo. INDIE: correção natural, harmonias folk suaves, doubler e reverb. ELECTRONIC: hard tune (0 ms), supersaw, robô, vocoder de 32/40 bandas. SPACE: vozes com o ORBIT (ecos largos, halls enormes, bloom, shimmer, nuvens), sempre com ducking para a letra ficar clara.
 - Os presets de fábrica **não mudam a tonalidade**. Os arquivos ficam em `Source/presets/factory` e são gerados por `tools/gen_factory_presets.py`.
 
 ### Gerenciador
@@ -214,7 +216,7 @@ Layout **Vintage Rack**, 960 × 560, redimensionável de 75% a 200% (canto infer
 - **SAVE**: nome e categoria (uma existente ou uma nova).
 - Arquivos XML (`.vocpreset`) em `~/Documents/THEEDLIMA/VOC/Presets/<Categoria>/` (no Windows: `Documentos\THEEDLIMA\VOC\Presets`). Basta copiar a pasta para fazer backup ou compartilhar. Favoritos ficam em `favorites.xml` na mesma pasta. *Delete* manda o arquivo para a Lixeira.
 - **Troca sem estalo:** fade de 10 ms, troca dos valores no silêncio e fade de volta. As caudas de delay/reverb do preset anterior são limpas.
-- **Program Change (pedal ao vivo):** o número do Program Change escolhe o preset na ordem da lista (0–31 = fábrica, na ordem da tabela acima, coluna por coluna; depois os do usuário). No host, os 32 presets de fábrica também aparecem como programas.
+- **Program Change (pedal ao vivo):** o número do Program Change escolhe o preset na ordem da lista (0–39 = fábrica, na ordem da tabela acima, coluna por coluna: 0–31 são as categorias originais, que não mudaram na v1.1, e 32–39 a SPACE; depois vêm os do usuário). No host, os 40 presets de fábrica também aparecem como programas.
 - **Cadeado da tonalidade** (*Keep KEY on Preset Change*, ligado por padrão): presets e Program Change mantêm KEY/SCALE.
 
 ### MIND
@@ -229,6 +231,24 @@ O botão **MIND** gera um preset novo por randomização musical, não aleatóri
   - **HISTORY:** *UNDO/REDO* entre os últimos 16 presets gerados; *SAVE THIS* salva o resultado.
 - Regras de segurança: harmonias só em intervalos consonantes da escala (3ª, 5ª, oitava, 6ª abaixo), modulação nunca em pitch/formant, saída ≤ +1,5 dB, mix ≥ 50%, reverb ≤ 40%, feedback de delay ≤ 60%, drive ≤ 18 dB e limiter sempre ligado. LIVE/STUDIO, bypass, Key Follow, faixa vocal e gate nunca são alterados por presets nem pelo MIND.
 
+## ORBIT (v1.1)
+
+Módulo de delays e reverbs "espaciais" de cauda longa, no fim do FX RACK (botão **FX**, lâmpada **ORBIT**). Motor próprio: rede de realimentação de 16 linhas longas com difusão, modulação suave, filtros na cauda e saturação de segurança. É um módulo independente (`Source/dsp/Orbit.*`), pronto para virar um plugin separado no futuro.
+
+| Modo | Caráter |
+|---|---|
+| Wide Echo | ecos estéreo largos e rítmicos (L no tempo, R em 3/4) |
+| Dense Hall | hall grande e liso |
+| Bloom | a cauda cresce depois que a voz para |
+| Shimmer | brilho com a oitava acima dentro da cauda |
+| Dark Tail | cauda longa e escura |
+| Cloud | nuvem densa, bem modulada |
+
+- **TIME** (ou **SYNC** + DIVISION no tempo da DAW), **FEEDBACK** (tamanho da cauda), **FREEZE** (segura a nuvem atual e ignora a entrada).
+- **DENSITY** (ecos limpos ↔ névoa contínua), **WIDTH**, **LOW/HIGH CUT** (filtros dentro da cauda), **MOD RATE/DEPTH**.
+- **DUCK**: abaixa o ORBIT enquanto você canta e solta a cauda nas pausas.
+- Desligado, o ORBIT não processa nada: o som de todos os presets anteriores continua idêntico (verificado amostra por amostra).
+
 ## Uso ao vivo (dicas)
 
 - Use o modo **LIVE** (9 ms) no palco; o **STUDIO** (29 ms, afinação mais precisa e coro completo) é para gravação e mixagem.
@@ -238,7 +258,7 @@ O botão **MIND** gera um preset novo por randomização musical, não aleatóri
 - Mapeie os macros no controlador com **MIDI Learn** (botão direito em qualquer knob).
 - Se a CPU do computador estiver no limite, desligue a animação do capacete (EDIT → SETUP → ANIMATION).
 
-## Desempenho e testes (v1.0.0)
+## Desempenho e testes (v1.1.0)
 
 Medido num Apple M2 Pro, em % de um núcleo, a 48 kHz e buffer de 128:
 
@@ -248,6 +268,7 @@ Medido num Apple M2 Pro, em % de um núcleo, a 48 kHz e buffer de 128:
 | Voz + 4 harmonias (coro 4) | ~1,8% |
 | Voz + 4 harmonias + vocoder 40 bandas | ~2,8% |
 | Tudo ligado (4 harmonias × coro 4, vocoder 40 bandas, supersaw, todos os FX), LIVE | ~3,5% |
+| Tudo ligado + ORBIT (Cloud) | ~3,9% |
 | Tudo ligado a 96 kHz / 192 kHz | ~6% / ~12% |
 
 A meta do projeto é ficar abaixo de 15% num Apple M1 ou Intel i5 de 8ª geração com 4 vozes + vocoder.
@@ -290,3 +311,5 @@ O CI ainda roda o **pluginval nível 8** (Windows e macOS) e o **auval**.
 6. ✅ UI Vintage Rack + visualizador do capacete + knob KEY
 7. ✅ Presets de fábrica, gerenciador e botão MIND
 8. ✅ Testes, otimização, instaladores e Release v1.0.0
+9. ✅ v1.1.0: módulo ORBIT e categoria SPACE (8 presets)
+10. Próximos: pasta MY VOC para os presets do usuário; ORBIT como plugin separado

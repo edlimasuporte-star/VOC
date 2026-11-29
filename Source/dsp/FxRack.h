@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <algorithm>
 #include "Biquad.h"
+#include "Orbit.h"
 
 namespace voc::dsp
 {
@@ -12,6 +13,7 @@ namespace voc::dsp
     FX RACK: efeitos de finalizacao em ordem fixa (estavel ao vivo):
 
       DOUBLER/CHORUS -> DRIVE -> FILTER -> DELAY -> REVERB      (processWet, no sinal processado)
+      -> ORBIT                                                  (delays/reverbs espaciais)
       TONE (tilt) -> LIMITER (teto fixo ~0 dBFS)                (processMaster, fim da cadeia)
 
     Cada unidade liga/desliga com crossfade (sem cliques; caudas de delay/reverb
@@ -40,6 +42,9 @@ public:
         bool  reverbOn = false; int reverbType = 0; // Room, Plate, Hall
         float reverbSize = 0.5f, reverbDecay = 2.0f, reverbPreDelayMs = 20.0f, reverbDamping = 0.5f, reverbMix = 0.2f;
 
+        bool  orbitOn = false;               // ORBIT: delays/reverbs espaciais (depois do reverb)
+        Orbit::Settings orbit;
+
         float tone = 0.0f;                   // -1 (escuro) .. +1 (brilhante)
         bool  limiter = true;
     };
@@ -51,7 +56,8 @@ public:
     void reset() noexcept;
 
     /** cutoffModOct: modulacao do cutoff (oitavas). */
-    void processWet (float* l, float* r, int n, const Settings& s, float cutoffModOct) noexcept;
+    /** duckSource: voz (mono) para o ducking do ORBIT; pode ser nullptr. */
+    void processWet (float* l, float* r, int n, const Settings& s, float cutoffModOct, const float* duckSource = nullptr) noexcept;
     void processMaster (float* l, float* r, int n, const Settings& s) noexcept;
 
     bool anyWetActive() const noexcept;
@@ -75,7 +81,9 @@ private:
 
     double sr = 48000.0;
     float fadeInc = 0.001f;
-    Fade fChorus, fDrive, fFilter, fDelay, fReverb;
+    Fade fChorus, fDrive, fFilter, fDelay, fReverb, fOrbit;
+    Orbit orbit;
+    bool orbitClean = true;   // memoria do ORBIT ja limpa (limpeza aos poucos enquanto desligado)
     uint32_t rng = 0x2468ACEu;
 
     // Chorus / doubler

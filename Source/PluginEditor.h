@@ -40,6 +40,7 @@ public:
 
     // Acesso para testes/snapshots
     void openDrawer (int page) { setDrawerOpen (page >= 0, page); }
+    void scrollDrawerToEnd() { drawer.scrollToEnd(); }
     const juce::Array<voc::ui::Learnable*>& getLearnables() const noexcept { return learnables; }
 
     static constexpr int kWidth = 960, kHeight = 560;

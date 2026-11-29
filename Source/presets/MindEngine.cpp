@@ -67,7 +67,7 @@ int lockGroupFor (const juce::String& id)
     if (startsWithAny (id, { "harmony", "chord", "velocitySens", "choir", "arp" })) return LockHarmony;
     if (id.length() >= 2 && id[0] == 'v' && juce::CharacterFunctions::isDigit (id[1])) return LockHarmony;
     if (startsWithAny (id, { "lfo", "env", "modulation", "vibrato" })) return LockMod;
-    if (startsWithAny (id, { "fxAmount", "chorus", "drive", "filter", "delay", "reverb", "tone", "limiter" })) return LockFx;
+    if (startsWithAny (id, { "fxAmount", "chorus", "drive", "filter", "delay", "reverb", "tone", "limiter", "orbit" })) return LockFx;
     return LockSound; // vocoder, carrier synth, sibilancia
 }
 
@@ -285,6 +285,24 @@ void MindEngine::randomise (ParamMap& p, int c, const ParamMap& current, juce::R
     p["tone"] = c == Indie ? R.uni (-25, 0) : R.uni (-20, 30);
     p["limiter"] = 1.0f;
 
+    // ORBIT (v1.1): espaco longo, sempre com ducking para a letra continuar clara
+    const bool orb = R.chance (byCat (c, 0.15f, 0.35f, 0.2f, 0.3f));
+    p["orbitOn"] = orb ? 1.0f : 0.0f;
+    if (orb) p["reverbMix"] = juce::jmin (p["reverbMix"], 15.0f);   // nao empilha dois espacos grandes
+    p["orbitMode"] = (float) byCat (c, R.pick ({ 1, 2, 3 }), R.pick ({ 1, 2, 4, 5 }), R.pick ({ 1, 2, 4 }), R.pick ({ 0, 3, 5 }));
+    p["orbitSync"] = 0.0f;
+    p["orbitTime"] = R.uni (250, 1200);
+    p["orbitFeedback"] = R.uni (40, 80);
+    p["orbitDensity"] = R.uni (40, 90);
+    p["orbitWidth"] = R.uni (70, 100);
+    p["orbitLowCut"] = R.uni (80, 200);
+    p["orbitHighCut"] = R.uni (5000, 12000);
+    p["orbitModRate"] = R.uni (0.1f, 0.8f);
+    p["orbitModDepth"] = R.uni (20, 60);
+    p["orbitDuck"] = R.uni (30, 70);
+    p["orbitFreeze"] = 0.0f;
+    p["orbitMix"] = R.uni (15, 35);
+
     // ---- moduladores (nunca em Pitch/Formant: evitam notas fora da escala)
     for (int l = 1; l <= 2; ++l)
     {
@@ -325,6 +343,9 @@ void MindEngine::sanitise (ParamMap& p, const ParamMap& current, juce::uint32 lo
     clampP ("driveAmount", 0.0f, 18.0f);
     clampP ("chorusMix", 0.0f, 60.0f);
     clampP ("vibratoDepth", 0.0f, 20.0f);
+    clampP ("orbitMix", 0.0f, 45.0f);
+    clampP ("orbitFeedback", 0.0f, 88.0f);
+    if (unlocked ("orbitFreeze")) p["orbitFreeze"] = 0.0f;
     clampP ("transpose", get ("transpose"), get ("transpose"));
     if (unlocked ("limiter")) p["limiter"] = 1.0f;
     if (unlocked ("filterCutoff") && (int) p["filterType"] == 0) p["filterCutoff"] = juce::jmax (400.0f, p["filterCutoff"]);

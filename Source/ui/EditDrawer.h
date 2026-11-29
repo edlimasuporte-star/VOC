@@ -65,6 +65,7 @@ public:
     void setAnimationState (bool on);
     void showPage (int page);
     int getPage() const noexcept { return page; }
+    void scrollToEnd() { if (auto* c = view.getViewedComponent()) view.setViewPosition (0, c->getHeight()); }
 
     void paint (juce::Graphics&) override;
     void resized() override;

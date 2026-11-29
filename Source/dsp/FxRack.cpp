@@ -36,6 +36,7 @@ void FxRack::prepare (double sampleRate)
 {
     sr = sampleRate;
     fadeInc = (float) (1.0 / (0.03 * sr)); // liga/desliga em 30 ms
+    orbit.prepare (sr);
 
     const int chSize = nextPow2 ((int) (0.07 * sr) + 4);
     for (auto& b : chBuf) b.assign ((size_t) chSize, 0.0f);
@@ -71,7 +72,8 @@ void FxRack::prepare (double sampleRate)
 
 void FxRack::reset() noexcept
 {
-    fChorus = fDrive = fFilter = fDelay = fReverb = {};
+    fChorus = fDrive = fFilter = fDelay = fReverb = fOrbit = {};
+    orbitClean = false;   // a memoria grande do ORBIT e limpa aos poucos (sem pico no audio thread)
     for (auto& b : chBuf) std::fill (b.begin(), b.end(), 0.0f);
     for (auto& b : dlBuf) std::fill (b.begin(), b.end(), 0.0f);
     for (auto& b : rvLine) std::fill (b.begin(), b.end(), 0.0f);
@@ -96,10 +98,10 @@ void FxRack::reset() noexcept
 
 bool FxRack::anyWetActive() const noexcept
 {
-    return fChorus.g > 0.0f || fDrive.g > 0.0f || fFilter.g > 0.0f || fDelay.g > 0.0f || fReverb.g > 0.0f;
+    return fChorus.g > 0.0f || fDrive.g > 0.0f || fFilter.g > 0.0f || fDelay.g > 0.0f || fReverb.g > 0.0f || fOrbit.g > 0.0f;
 }
 
-void FxRack::processWet (float* l, float* r, int n, const Settings& s, float cutoffModOct) noexcept
+void FxRack::processWet (float* l, float* r, int n, const Settings& s, float cutoffModOct, const float* duckSource) noexcept
 {
     if (s.chorusOn || fChorus.g > 0.0f) chorus (l, r, n, s);
     if (s.driveOn  || fDrive.g  > 0.0f) drive (l, r, n, s);
@@ -109,6 +111,20 @@ void FxRack::processWet (float* l, float* r, int n, const Settings& s, float cut
     else dlNeedsClear = true;
     if (s.reverbOn || fReverb.g > 0.0f) reverb (l, r, n, s);
     else rvNeedsClear = true;
+
+    // ORBIT (desligado = nenhum calculo: o som dos outros efeitos fica identico)
+    if (s.orbitOn || fOrbit.g > 0.0f)
+    {
+        if (! orbitClean && fOrbit.g <= 0.0f)
+            while (! orbit.clearStep (1 << 20)) {}      // religado antes de terminar a limpeza
+        orbitClean = false;
+        const float g0 = fOrbit.g;
+        fOrbit.g = std::clamp (g0 + (s.orbitOn ? 1.0f : -1.0f) * fadeInc * (float) n, 0.0f, 1.0f);
+        const float mix = std::clamp (s.orbit.mix, 0.0f, 1.0f) * s.amount;
+        orbit.process (l, r, n, s.orbit, mix * 0.5f * (g0 + fOrbit.g), duckSource);
+    }
+    else if (! orbitClean)
+        orbitClean = orbit.clearStep (16384);           // limpa aos poucos, sem pico de CPU
 }
 
 //==============================================================================

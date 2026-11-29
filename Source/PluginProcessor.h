@@ -224,6 +224,11 @@ private:
         std::atomic<float>* reverbMix = nullptr;
         std::atomic<float>* tone = nullptr; std::atomic<float>* limiter = nullptr;
         std::atomic<float>* liveMode = nullptr;
+        std::atomic<float>* orbitOn = nullptr; std::atomic<float>* orbitMode = nullptr; std::atomic<float>* orbitSync = nullptr;
+        std::atomic<float>* orbitTime = nullptr; std::atomic<float>* orbitDiv = nullptr; std::atomic<float>* orbitFb = nullptr;
+        std::atomic<float>* orbitDensity = nullptr; std::atomic<float>* orbitWidth = nullptr; std::atomic<float>* orbitLow = nullptr;
+        std::atomic<float>* orbitHigh = nullptr; std::atomic<float>* orbitModRate = nullptr; std::atomic<float>* orbitModDepth = nullptr;
+        std::atomic<float>* orbitDuck = nullptr; std::atomic<float>* orbitFreeze = nullptr; std::atomic<float>* orbitMix = nullptr;
     } mp;
     std::atomic<float>* mixParam    = nullptr;
     std::atomic<float>* outputParam = nullptr;
@@ -278,6 +283,7 @@ private:
     voc::dsp::FxRack fx;
     voc::dsp::FxRack::Settings fxSettings;
     bool delaySyncOn = true; float delayMsParam = 375.0f; int delayDivIdx = 12;
+    bool orbitSyncOn = false; float orbitMsParam = 450.0f; int orbitDivIdx = 4;
 
     // Modo LIVE/STUDIO
     int engineMode = 0;

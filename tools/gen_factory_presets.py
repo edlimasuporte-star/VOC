@@ -38,6 +38,12 @@ def synth(w1, w2=None, semi2=0, l2=-6, uni=1, det=20, sub=-60, noise=-30, tone=9
 # vocoderStyle: 0 Classic 1 Bright 2 Smooth 3 Talk Box; bands idx: 0=16 1=20 2=24 3=32 4=40
 # synthNotes: 0 Auto 1 Voice 2 MIDI 3 Voice+Harmony
 def vocoder(amount, style, bands=3, notes=0, att=4, rel=40): return {'vocoder': amount, 'vocoderStyle': style, 'vocoderBands': bands, 'synthNotes': notes, 'vocoderAttack': att, 'vocoderRelease': rel}
+# ORBIT (v1.1). modos: 0 Wide Echo, 1 Dense Hall, 2 Bloom, 3 Shimmer, 4 Dark Tail, 5 Cloud
+def orbit(mode, mix, fb, time=500, density=60, duck=40, mod=40, rate=0.4, low=120, high=9000, width=100, sync=0, div=4):
+    return {'orbitOn': 1, 'orbitMode': mode, 'orbitMix': mix, 'orbitFeedback': fb, 'orbitTime': time, 'orbitDensity': density,
+            'orbitDuck': duck, 'orbitModDepth': mod, 'orbitModRate': rate, 'orbitLowCut': low, 'orbitHighCut': high,
+            'orbitWidth': width, 'orbitSync': sync, 'orbitDivision': div}
+
 def M(*ds):
     r = {}
     for d in ds: r.update(d)
@@ -83,6 +89,17 @@ P = {
   ('Bit Pilot',        M({'retune': 0, 'harmony': 20}, voices((7,-10,0)), vocoder(30, 0, 3, 1), synth(1), drive(3, 10, 40), {'filterOn': 1, 'filterType': 2, 'filterCutoff': 1800, 'filterResonance': 35, 'lfo1Dest': 3, 'lfo1Sync': 1, 'lfo1Division': 4, 'lfo1Amount': 35})),
   ('Hyperdrive Choir', M({'retune': 0, 'harmony': 75, 'choirSize': 2}, voices((2,-6,-40),(4,-6,40),(7,-9,0)), vocoder(60, 0, 3, 3), synth(5, uni=7), lowpass(9000, 30), {'lfo1Dest': 3, 'lfo1Sync': 1, 'lfo1Division': 4, 'lfo1Amount': 25}, plate(18))),
   ('Night Runner',     M({'retune': 0, 'harmony': 0}, vocoder(45, 2, 3, 1), synth(1, 0, 0, -6, porta=60), delay(11, 22, 40, 1), plate(20, 2.2))),
+ ],
+ # v1.1: categoria nova (depois das 4 originais: os numeros de Program Change 0-31 nao mudam)
+ 'SPACE': [
+  ('Event Horizon',    M({'retune': 15, 'harmony': 40}, voices((2,-6,-35),(4,-8,35)), orbit(1, 35, 85, time=1200, density=70, duck=50))),
+  ('Zero Gravity',     M({'retune': 20, 'harmony': 55}, voices((2,-6,-40),(-3,-8,40)), doubler(30), orbit(2, 40, 75, time=800, density=80, duck=40))),
+  ('Star Choir',       M({'retune': 12, 'harmony': 70, 'choirSize': 3}, voices((2,-5,-45),(4,-6,45),(7,-10,0)), orbit(3, 30, 78, time=700, duck=35, high=11000))),
+  ('Deep Field',       M({'retune': 60, 'humanize': 30, 'harmony': 35, 'formant': -2}, voices((-3,-7,0)), orbit(4, 35, 88, time=1500, density=75, duck=45, low=150))),
+  ('Slingshot',        M({'retune': 5, 'harmony': 30}, voices((2,-8,-30)), orbit(0, 30, 55, density=20, duck=30, mod=15, sync=1, div=4))),
+  ('Nebula Drift',     M({'retune': 25, 'harmony': 45}, voices((2,-7,-40),(4,-8,40)), vocoder(30, 2, 3, 3), synth(0, 5, 0, -9, uni=5), orbit(5, 45, 80, time=1000, mod=80, duck=40))),
+  ('Moon Relay',       M({'retune': 0, 'harmony': 0}, wide(35), orbit(0, 25, 45, density=30, duck=25, mod=20, sync=1, div=12))),
+  ('Solar Wind',       M({'retune': 0, 'harmony': 40}, voices((4,-7,0)), vocoder(55, 0, 3, 3), synth(5, uni=7, det=24), orbit(3, 30, 70, time=600, duck=30))),
  ],
 }
 

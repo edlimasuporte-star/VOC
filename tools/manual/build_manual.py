@@ -10,7 +10,7 @@ import html, os, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
-VERSION = '1.0.0'
+VERSION = '1.1.0'
 
 # ---------------------------------------------------------------- textos
 T = {
@@ -25,7 +25,7 @@ T = {
     # 1
     quick_kicker='INÍCIO RÁPIDO', quick_title='Comece em 5 passos',
     quick_steps=[
-        ('Instale', 'Rode o instalador: <b>VOC-1.0.0-macOS.pkg</b> (Mac) ou <b>VOC-1.0.0-Windows-Setup.exe</b> (Windows). Depois, reescaneie os plugins na sua DAW.'),
+        ('Instale', 'Rode o instalador: <b>VOC-1.1.0-macOS.pkg</b> (Mac) ou <b>VOC-1.1.0-Windows-Setup.exe</b> (Windows). Depois, reescaneie os plugins na sua DAW.'),
         ('Coloque na faixa da voz', 'Insira o VOC como efeito na faixa de áudio do microfone (fabricante <b>THEEDLIMA</b>). Ative o monitoramento da faixa para se ouvir.'),
         ('Escolha a tonalidade', 'Gire o knob <b>KEY</b> até a tonalidade da música e toque em <b>MAJ</b> ou <b>MIN</b>. A tonalidade aparece na viseira do capacete.'),
         ('Escolha um preset', 'Use as setas <b>‹ ›</b> ou clique no visor para abrir a lista. Comece pelo <b>POP · Glass Choir</b>.'),
@@ -38,7 +38,7 @@ T = {
     flow_title='Como o som flui',
     flow=[('MIC', 'sua voz'), ('TUNE', 'afinação'), ('HARMONY', 'até 4 vozes'), ('VOCODER', 'synth / talk box'), ('FX RACK', 'efeitos'), ('MIX', 'saída')],
     flow_caption='O MIX decide quanto da voz original e quanto do som processado vai para a saída.',
-    tip_title='Dica', quick_tip='No Mac, se o instalador for bloqueado, clique nele com o botão direito → <b>Abrir</b>.',
+    tip_title='Dica', quick_tip='No Mac, se o instalador for bloqueado: tente abrir, feche o aviso e vá em <b>Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim</b> (no macOS 14 ou anterior: botão direito → Abrir).',
     # 2
     main_kicker='VISÃO GERAL', main_title='A tela principal',
     main_intro='Tudo o que você precisa no palco está numa tela só. Os ajustes avançados ficam escondidos na gaveta <b>EDIT</b>.',
@@ -87,7 +87,7 @@ T = {
     ],
     # 5
     pre_kicker='PRESETS', pre_title='Presets e MIND',
-    pre_text='São <b>32 presets de fábrica</b> em 4 categorias: <b>POP</b> (correção rápida, harmonias em 3ª e 5ª), <b>ALTERNATIVE</b> (pilhas de vocoder, formant grave), <b>INDIE</b> (correção natural, doubler e reverb) e <b>ELECTRONIC</b> (hard tune, supersaw, robô).',
+    pre_text='São <b>40 presets de fábrica</b> em 5 categorias: <b>POP</b> (correção rápida, harmonias em 3ª e 5ª), <b>ALTERNATIVE</b> (pilhas de vocoder, formant grave), <b>INDIE</b> (correção natural, doubler e reverb), <b>ELECTRONIC</b> (hard tune, supersaw, robô) e <b>SPACE</b> (novos na v1.1, com o ORBIT).',
     pre_list=['<b>‹ ›</b> trocam o preset. A troca é sem clique.',
               '<b>Clique no visor</b>: favoritos, categorias, Save As, Rename, Delete, New Category e Show Preset Folder.',
               'Um <b>*</b> depois do nome indica que o som foi alterado.',
@@ -111,15 +111,15 @@ T = {
           ('SYNTH', '2 osciladores, pulse width, unison, sub, ruído, timbre, envelope e glide.'),
           ('VOCODER', 'Quantidade, estilo, carrier, notas do synth, bandas, ataque/release e sibilância.'),
           ('MOD', '2 LFOs (livres ou no tempo da DAW), seguidor de envelope, vibrato e o macro MODULATION.'),
-          ('FX RACK', 'Doubler/Chorus, Drive, Filter, Delay e Reverb, cada um com sua lâmpada liga/desliga; Tone e Limiter no fim.'),
+          ('FX RACK', 'Doubler/Chorus, Drive, Filter, Delay, Reverb e <b>ORBIT</b> (espaços longos), cada um com sua lâmpada liga/desliga; Tone e Limiter no fim.'),
           ('SETUP', 'Modo LIVE/STUDIO, mix, volume de saída, bypass e animação do capacete.'),
           ('MIND', 'Configurações do gerador de presets (veja a página anterior).')],
-    fx_caption='FX RACK: clique na lâmpada ao lado do nome para ligar cada efeito. FX AMOUNT controla todos juntos.',
+    fx_caption='ORBIT (v1.1): delays e reverbs espaciais em 6 modos (Wide Echo, Dense Hall, Bloom, Shimmer, Dark Tail, Cloud). FEEDBACK define o tamanho da cauda, FREEZE segura a nuvem e DUCK abaixa o efeito enquanto você canta.',
     # 7
     live_kicker='PALCO', live_title='Ao vivo no palco',
     live_cards=[
         ('LIVE ou STUDIO', '<b>LIVE</b> (9 ms) é para tocar ao vivo. <b>STUDIO</b> (29 ms) deixa a afinação mais precisa e libera o coro completo, ideal para gravar e mixar. Troque em EDIT → SETUP; a troca não faz clique.'),
-        ('Pedal: Program Change', 'Mande Program Change pelo MIDI para trocar de preset: 0–7 POP, 8–15 ALTERNATIVE, 16–23 INDIE, 24–31 ELECTRONIC e, depois, os seus presets.'),
+        ('Pedal: Program Change', 'Mande Program Change pelo MIDI para trocar de preset: 0–7 POP, 8–15 ALTERNATIVE, 16–23 INDIE, 24–31 ELECTRONIC, 32–39 SPACE e, depois, os seus presets.'),
         ('Tonalidade por música', 'Ligue <b>Key Follow MIDI</b> (EDIT → PITCH). Uma nota no canal 16 define a tonalidade: um clip com uma nota por música resolve o setlist.'),
         ('MIDI Learn', 'Clique com o botão direito em qualquer controle → <b>MIDI Learn</b> e mova um knob do controlador. O controle pisca em laranja enquanto espera. <b>Clear MIDI Mapping</b> desfaz.'),
         ('Sem ruído do palco', 'Ajuste o <b>Input Gate</b> (EDIT → PITCH) para o vazamento de bateria e retorno não disparar harmonias.'),
@@ -145,7 +145,7 @@ T = {
          ('A afinação vai para a nota errada.', 'Confira KEY e SCALE. Para descobrir a tonalidade, use <b>KEY DETECT</b> na aba MIND.'),
          ('O vocoder ficou mudo.', 'Em EDIT → VOCODER, deixe <b>CARRIER = Synth</b>. Sidechain precisa de outro instrumento ligado na entrada de sidechain.'),
          ('Sinto atraso ao cantar.', 'Use o modo <b>LIVE</b> e um buffer de 128 (ou menos) na DAW.'),
-         ('O Mac bloqueou o instalador.', 'Clique com o botão direito → <b>Abrir</b>, ou vá em Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim.'),
+         ('O Mac bloqueou o instalador.', 'Tente abrir, feche o aviso e vá em Ajustes do Sistema → Privacidade e Segurança → <b>Abrir Mesmo Assim</b>. No macOS 14 ou anterior: botão direito → Abrir.'),
          ('O VOC não aparece na DAW.', 'Reescaneie os plugins. No Ableton: Settings → Plug-Ins → Rescan. Procure em THEEDLIMA.')],
     more_title='Mais', more_text='Downloads, novidades e código: <b>github.com/edlimasuporte-star/VOC</b>',
     quickref_title='Atalhos',
@@ -162,7 +162,7 @@ T = {
          'Presets y MIND', 'Cajón EDIT y FX RACK', 'En vivo en el escenario', 'Ableton Live: MIDI y automatización', 'Problemas comunes'],
     quick_kicker='INICIO RÁPIDO', quick_title='Empieza en 5 pasos',
     quick_steps=[
-        ('Instala', 'Ejecuta el instalador: <b>VOC-1.0.0-macOS.pkg</b> (Mac) o <b>VOC-1.0.0-Windows-Setup.exe</b> (Windows). Luego vuelve a escanear los plugins en tu DAW.'),
+        ('Instala', 'Ejecuta el instalador: <b>VOC-1.1.0-macOS.pkg</b> (Mac) o <b>VOC-1.1.0-Windows-Setup.exe</b> (Windows). Luego vuelve a escanear los plugins en tu DAW.'),
         ('Ponlo en la pista de voz', 'Inserta VOC como efecto en la pista de audio del micrófono (fabricante <b>THEEDLIMA</b>). Activa el monitoreo de la pista para escucharte.'),
         ('Elige la tonalidad', 'Gira la perilla <b>KEY</b> hasta la tonalidad de la canción y toca <b>MAJ</b> o <b>MIN</b>. La tonalidad aparece en el visor del casco.'),
         ('Elige un preset', 'Usa las flechas <b>‹ ›</b> o haz clic en la pantalla para abrir la lista. Empieza por <b>POP · Glass Choir</b>.'),
@@ -175,7 +175,7 @@ T = {
     flow_title='Cómo fluye el sonido',
     flow=[('MIC', 'tu voz'), ('TUNE', 'afinación'), ('HARMONY', 'hasta 4 voces'), ('VOCODER', 'synth / talk box'), ('FX RACK', 'efectos'), ('MIX', 'salida')],
     flow_caption='MIX decide cuánto de la voz original y cuánto del sonido procesado va a la salida.',
-    tip_title='Consejo', quick_tip='En Mac, si el instalador está bloqueado, haz clic derecho sobre él → <b>Abrir</b>.',
+    tip_title='Consejo', quick_tip='En Mac, si el instalador está bloqueado: intenta abrirlo, cierra el aviso y ve a <b>Ajustes del Sistema → Privacidad y Seguridad → Abrir de todos modos</b> (en macOS 14 o anterior: clic derecho → Abrir).',
     main_kicker='VISTA GENERAL', main_title='La pantalla principal',
     main_intro='Todo lo que necesitas en el escenario está en una sola pantalla. Los ajustes avanzados están en el cajón <b>EDIT</b>.',
     markers=[
@@ -220,7 +220,7 @@ T = {
         ('Vocoder y Talk Box', 'En <b>EDIT → VOCODER</b>, sube <b>AMOUNT</b>: tu voz "habla" a través de un sintetizador. Estilos: Classic, Bright, Smooth y <b>Talk Box</b>. El synth sigue tu voz, la armonía o el teclado MIDI (<b>SYNTH NOTES</b>). También puedes usar otro instrumento por <b>sidechain</b> (CARRIER = Sidechain).'),
     ],
     pre_kicker='PRESETS', pre_title='Presets y MIND',
-    pre_text='Hay <b>32 presets de fábrica</b> en 4 categorías: <b>POP</b> (corrección rápida, armonías en 3as y 5as), <b>ALTERNATIVE</b> (capas de vocoder, formant grave), <b>INDIE</b> (corrección natural, doubler y reverb) y <b>ELECTRONIC</b> (hard tune, supersaw, robot).',
+    pre_text='Hay <b>40 presets de fábrica</b> en 5 categorías: <b>POP</b> (corrección rápida, armonías en 3as y 5as), <b>ALTERNATIVE</b> (capas de vocoder, formant grave), <b>INDIE</b> (corrección natural, doubler y reverb), <b>ELECTRONIC</b> (hard tune, supersaw, robot) y <b>SPACE</b> (nuevos en la v1.1, con ORBIT).',
     pre_list=['<b>‹ ›</b> cambian el preset, sin clics.',
               '<b>Clic en la pantalla</b>: favoritos, categorías, Save As, Rename, Delete, New Category y Show Preset Folder.',
               'Un <b>*</b> después del nombre indica que el sonido fue modificado.',
@@ -243,14 +243,14 @@ T = {
           ('SYNTH', '2 osciladores, pulse width, unison, sub, ruido, timbre, envolvente y glide.'),
           ('VOCODER', 'Cantidad, estilo, carrier, notas del synth, bandas, ataque/release y sibilancia.'),
           ('MOD', '2 LFOs (libres o al tempo de la DAW), seguidor de envolvente, vibrato y el macro MODULATION.'),
-          ('FX RACK', 'Doubler/Chorus, Drive, Filter, Delay y Reverb, cada uno con su lámpara de encendido; Tone y Limiter al final.'),
+          ('FX RACK', 'Doubler/Chorus, Drive, Filter, Delay, Reverb y <b>ORBIT</b> (espacios largos), cada uno con su lámpara de encendido; Tone y Limiter al final.'),
           ('SETUP', 'Modo LIVE/STUDIO, mix, volumen de salida, bypass y animación del casco.'),
           ('MIND', 'Ajustes del generador de presets (ver la página anterior).')],
-    fx_caption='FX RACK: haz clic en la lámpara junto al nombre para activar cada efecto. FX AMOUNT controla todos a la vez.',
+    fx_caption='ORBIT (v1.1): delays y reverbs espaciales en 6 modos (Wide Echo, Dense Hall, Bloom, Shimmer, Dark Tail, Cloud). FEEDBACK define el largo de la cola, FREEZE congela la nube y DUCK baja el efecto mientras cantas.',
     live_kicker='ESCENARIO', live_title='En vivo en el escenario',
     live_cards=[
         ('LIVE o STUDIO', '<b>LIVE</b> (9 ms) es para tocar en vivo. <b>STUDIO</b> (29 ms) hace la afinación más precisa y libera el coro completo, ideal para grabar y mezclar. Cámbialo en EDIT → SETUP; el cambio no hace clics.'),
-        ('Pedal: Program Change', 'Envía Program Change por MIDI para cambiar de preset: 0–7 POP, 8–15 ALTERNATIVE, 16–23 INDIE, 24–31 ELECTRONIC y luego tus presets.'),
+        ('Pedal: Program Change', 'Envía Program Change por MIDI para cambiar de preset: 0–7 POP, 8–15 ALTERNATIVE, 16–23 INDIE, 24–31 ELECTRONIC, 32–39 SPACE y luego tus presets.'),
         ('Tonalidad por canción', 'Activa <b>Key Follow MIDI</b> (EDIT → PITCH). Una nota en el canal 16 define la tonalidad: un clip con una nota por canción resuelve el setlist.'),
         ('MIDI Learn', 'Haz clic derecho en cualquier control → <b>MIDI Learn</b> y mueve una perilla del controlador. El control parpadea en naranja mientras espera. <b>Clear MIDI Mapping</b> lo deshace.'),
         ('Sin ruido del escenario', 'Ajusta el <b>Input Gate</b> (EDIT → PITCH) para que la batería y los monitores no disparen armonías.'),
@@ -274,7 +274,7 @@ T = {
          ('La afinación va a la nota equivocada.', 'Revisa KEY y SCALE. Para descubrir la tonalidad, usa <b>KEY DETECT</b> en la pestaña MIND.'),
          ('El vocoder no suena.', 'En EDIT → VOCODER, deja <b>CARRIER = Synth</b>. Sidechain necesita otro instrumento conectado a la entrada de sidechain.'),
          ('Siento retraso al cantar.', 'Usa el modo <b>LIVE</b> y un buffer de 128 (o menos) en la DAW.'),
-         ('El Mac bloqueó el instalador.', 'Clic derecho → <b>Abrir</b>, o Ajustes del Sistema → Privacidad y Seguridad → Abrir de todos modos.'),
+         ('El Mac bloqueó el instalador.', 'Intenta abrirlo, cierra el aviso y ve a Ajustes del Sistema → Privacidad y Seguridad → <b>Abrir de todos modos</b>. En macOS 14 o anterior: clic derecho → Abrir.'),
          ('VOC no aparece en la DAW.', 'Vuelve a escanear los plugins. En Ableton: Settings → Plug-Ins → Rescan. Búscalo en THEEDLIMA.')],
     more_title='Más', more_text='Descargas, novedades y código: <b>github.com/edlimasuporte-star/VOC</b>',
     quickref_title='Atajos',
@@ -291,7 +291,7 @@ T = {
          'Presets and MIND', 'EDIT drawer and FX RACK', 'Live on stage', 'Ableton Live: MIDI and automation', 'Troubleshooting'],
     quick_kicker='QUICK START', quick_title='Start in 5 steps',
     quick_steps=[
-        ('Install', 'Run the installer: <b>VOC-1.0.0-macOS.pkg</b> (Mac) or <b>VOC-1.0.0-Windows-Setup.exe</b> (Windows). Then rescan plug-ins in your DAW.'),
+        ('Install', 'Run the installer: <b>VOC-1.1.0-macOS.pkg</b> (Mac) or <b>VOC-1.1.0-Windows-Setup.exe</b> (Windows). Then rescan plug-ins in your DAW.'),
         ('Put it on the vocal track', 'Insert VOC as an effect on the microphone audio track (manufacturer <b>THEEDLIMA</b>). Turn on track monitoring to hear yourself.'),
         ('Pick the key', 'Turn the <b>KEY</b> knob to the song key and tap <b>MAJ</b> or <b>MIN</b>. The key shows on the helmet visor.'),
         ('Pick a preset', 'Use the <b>‹ ›</b> arrows or click the display to open the list. Start with <b>POP · Glass Choir</b>.'),
@@ -304,7 +304,7 @@ T = {
     flow_title='How the sound flows',
     flow=[('MIC', 'your voice'), ('TUNE', 'pitch correction'), ('HARMONY', 'up to 4 voices'), ('VOCODER', 'synth / talk box'), ('FX RACK', 'effects'), ('MIX', 'output')],
     flow_caption='MIX sets how much of the original voice and how much of the processed sound reach the output.',
-    tip_title='Tip', quick_tip='On a Mac, if the installer is blocked, right-click it → <b>Open</b>.',
+    tip_title='Tip', quick_tip='On a Mac, if the installer is blocked: try to open it, close the warning, then go to <b>System Settings → Privacy & Security → Open Anyway</b> (macOS 14 or earlier: right-click → Open).',
     main_kicker='OVERVIEW', main_title='The main screen',
     main_intro='Everything you need on stage is on one screen. Advanced settings live in the <b>EDIT</b> drawer.',
     markers=[
@@ -349,7 +349,7 @@ T = {
         ('Vocoder and Talk Box', 'In <b>EDIT → VOCODER</b>, raise <b>AMOUNT</b>: your voice "talks" through a synthesizer. Styles: Classic, Bright, Smooth and <b>Talk Box</b>. The synth follows your voice, the harmony or a MIDI keyboard (<b>SYNTH NOTES</b>). You can also use another instrument via <b>sidechain</b> (CARRIER = Sidechain).'),
     ],
     pre_kicker='PRESETS', pre_title='Presets and MIND',
-    pre_text='There are <b>32 factory presets</b> in 4 categories: <b>POP</b> (fast correction, 3rd and 5th harmonies), <b>ALTERNATIVE</b> (vocoder stacks, low formant), <b>INDIE</b> (natural correction, doubler and reverb) and <b>ELECTRONIC</b> (hard tune, supersaw, robot).',
+    pre_text='There are <b>40 factory presets</b> in 5 categories: <b>POP</b> (fast correction, 3rd and 5th harmonies), <b>ALTERNATIVE</b> (vocoder stacks, low formant), <b>INDIE</b> (natural correction, doubler and reverb), <b>ELECTRONIC</b> (hard tune, supersaw, robot) and <b>SPACE</b> (new in v1.1, with ORBIT).',
     pre_list=['<b>‹ ›</b> change the preset, click-free.',
               '<b>Click the display</b>: favorites, categories, Save As, Rename, Delete, New Category and Show Preset Folder.',
               'A <b>*</b> after the name means the sound was changed.',
@@ -372,14 +372,14 @@ T = {
           ('SYNTH', '2 oscillators, pulse width, unison, sub, noise, tone, envelope and glide.'),
           ('VOCODER', 'Amount, style, carrier, synth notes, bands, attack/release and sibilance.'),
           ('MOD', '2 LFOs (free or synced to the DAW), envelope follower, vibrato and the MODULATION macro.'),
-          ('FX RACK', 'Doubler/Chorus, Drive, Filter, Delay and Reverb, each with its own power lamp; Tone and Limiter at the end.'),
+          ('FX RACK', 'Doubler/Chorus, Drive, Filter, Delay, Reverb and <b>ORBIT</b> (long spaces), each with its own power lamp; Tone and Limiter at the end.'),
           ('SETUP', 'LIVE/STUDIO mode, mix, output level, bypass and helmet animation.'),
           ('MIND', 'Preset generator settings (see the previous page).')],
-    fx_caption='FX RACK: click the lamp next to each name to switch the effect on. FX AMOUNT scales them all.',
+    fx_caption='ORBIT (v1.1): spacious delays and reverbs in 6 modes (Wide Echo, Dense Hall, Bloom, Shimmer, Dark Tail, Cloud). FEEDBACK sets the tail length, FREEZE holds the cloud and DUCK lowers the effect while you sing.',
     live_kicker='STAGE', live_title='Live on stage',
     live_cards=[
         ('LIVE or STUDIO', '<b>LIVE</b> (9 ms) is for performing. <b>STUDIO</b> (29 ms) makes tuning tighter and unlocks the full choir, ideal for recording and mixing. Switch in EDIT → SETUP; switching is click-free.'),
-        ('Foot switch: Program Change', 'Send MIDI Program Change to change presets: 0–7 POP, 8–15 ALTERNATIVE, 16–23 INDIE, 24–31 ELECTRONIC, then your own presets.'),
+        ('Foot switch: Program Change', 'Send MIDI Program Change to change presets: 0–7 POP, 8–15 ALTERNATIVE, 16–23 INDIE, 24–31 ELECTRONIC, 32–39 SPACE, then your own presets.'),
         ('Key per song', 'Turn on <b>Key Follow MIDI</b> (EDIT → PITCH). A note on channel 16 sets the key: one clip with one note per song handles the whole setlist.'),
         ('MIDI Learn', 'Right-click any control → <b>MIDI Learn</b> and move a knob on your controller. The control blinks orange while waiting. <b>Clear MIDI Mapping</b> removes it.'),
         ('No stage noise', 'Set the <b>Input Gate</b> (EDIT → PITCH) so drum and monitor bleed does not trigger harmonies.'),
@@ -403,7 +403,7 @@ T = {
          ('Notes are pulled to the wrong pitch.', 'Check KEY and SCALE. To find the key, use <b>KEY DETECT</b> in the MIND tab.'),
          ('The vocoder is silent.', 'In EDIT → VOCODER, set <b>CARRIER = Synth</b>. Sidechain needs another instrument on the sidechain input.'),
          ('I feel a delay while singing.', 'Use <b>LIVE</b> mode and a 128-sample (or smaller) buffer in your DAW.'),
-         ('macOS blocked the installer.', 'Right-click → <b>Open</b>, or System Settings → Privacy & Security → Open Anyway.'),
+         ('macOS blocked the installer.', 'Try to open it, close the warning, then System Settings → Privacy & Security → <b>Open Anyway</b>. On macOS 14 or earlier: right-click → Open.'),
          ('VOC does not show up in my DAW.', 'Rescan plug-ins. In Ableton: Settings → Plug-Ins → Rescan. Look under THEEDLIMA.')],
     more_title='More', more_text='Downloads, news and source: <b>github.com/edlimasuporte-star/VOC</b>',
     quickref_title='Shortcuts',
@@ -576,6 +576,7 @@ PRESETS = [
     ('ALTERNATIVE', ['Timber Stack', 'Hollow Cathedral', 'Paper Lungs', 'Static Psalm', 'Low Tide Choir', 'Broken Organ', 'Ghost Parade', 'Velvet Machine']),
     ('INDIE', ['Folk Ghost', 'Porch Light', 'Linen Thirds', 'Attic Tape', 'Slow River', 'Wool Sweater', 'Campfire Doubles', 'Morning Fog']),
     ('ELECTRONIC', ['Robot Gospel', 'Chrome Lead', 'Laser Saw', 'Circuit Preacher', 'Digital Halo', 'Bit Pilot', 'Hyperdrive Choir', 'Night Runner']),
+    ('SPACE', ['Event Horizon', 'Zero Gravity', 'Star Choir', 'Deep Field', 'Slingshot', 'Nebula Drift', 'Moon Relay', 'Solar Wind']),
 ]
 
 def page_presets(t, n):
@@ -586,7 +587,7 @@ def page_presets(t, n):
                                     for ci, (_, names) in enumerate(PRESETS)) + '</tr>' for r in range(8))
     return f'''<section class="page"><div class="kicker">{t["pre_kicker"]}</div><h1>{t["pre_title"]}</h1>
       <p class="lead" style="margin-bottom:8px">{t["pre_text"]}</p>
-      <table style="font-size:8.4px">{head and '<tr>' + head + '</tr>'}{rows}</table>
+      <table style="font-size:7.9px">{head and '<tr>' + head + '</tr>'}{rows}</table>
       <div class="cap" style="margin-bottom:8px">{t["pc_caption"]}</div>
       <ul>{pl}</ul>
       <h2 style="margin-top:10px">{t["mind_title"]}</h2>
@@ -602,7 +603,7 @@ def page_edit(t, n):
     return f'''<section class="page"><div class="kicker">{t["edit_kicker"]}</div><h1>{t["edit_title"]}</h1>
       <p class="lead">{t["edit_intro"]}</p>
       <div class="tabrow">{tabs}</div>
-      <div class="shot" style="margin-top:12px"><img src="img/editor_drawer_fx.png"></div>
+      <div class="shot" style="margin-top:12px"><img src="img/editor_drawer_fx_end.png"></div>
       <div class="cap">{t["fx_caption"]}</div>
       {foot(t, n)}</section>'''
 

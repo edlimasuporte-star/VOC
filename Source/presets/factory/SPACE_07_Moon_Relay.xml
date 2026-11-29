@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOCPreset name="Moon Relay" category="SPACE" version="1">
+  <PARAM id="retune" value="0"/>
+  <PARAM id="harmony" value="0"/>
+  <PARAM id="chorusOn" value="1"/>
+  <PARAM id="chorusMode" value="2"/>
+  <PARAM id="chorusMix" value="35"/>
+  <PARAM id="orbitOn" value="1"/>
+  <PARAM id="orbitMode" value="0"/>
+  <PARAM id="orbitMix" value="25"/>
+  <PARAM id="orbitFeedback" value="45"/>
+  <PARAM id="orbitTime" value="500"/>
+  <PARAM id="orbitDensity" value="30"/>
+  <PARAM id="orbitDuck" value="25"/>
+  <PARAM id="orbitModDepth" value="20"/>
+  <PARAM id="orbitModRate" value="0.4"/>
+  <PARAM id="orbitLowCut" value="120"/>
+  <PARAM id="orbitHighCut" value="9000"/>
+  <PARAM id="orbitWidth" value="100"/>
+  <PARAM id="orbitSync" value="1"/>
+  <PARAM id="orbitDivision" value="12"/>
+</VOCPreset>

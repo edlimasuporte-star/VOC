@@ -103,6 +103,11 @@ VOCAudioProcessor::VOCAudioProcessor()
     mp.reverbMix = raw (reverbMix);
     mp.tone = raw (voc::ParamIDs::tone); mp.limiter = raw (voc::ParamIDs::limiter);
     mp.liveMode = raw (liveMode);
+    mp.orbitOn = raw (orbitOn); mp.orbitMode = raw (orbitMode); mp.orbitSync = raw (orbitSync);
+    mp.orbitTime = raw (orbitTime); mp.orbitDiv = raw (orbitDivision); mp.orbitFb = raw (orbitFeedback);
+    mp.orbitDensity = raw (orbitDensity); mp.orbitWidth = raw (orbitWidth); mp.orbitLow = raw (orbitLowCut);
+    mp.orbitHigh = raw (orbitHighCut); mp.orbitModRate = raw (orbitModRate); mp.orbitModDepth = raw (orbitModDepth);
+    mp.orbitDuck = raw (orbitDuck); mp.orbitFreeze = raw (orbitFreeze); mp.orbitMix = raw (orbitMix);
 
     mixParam    = raw (mix);
     outputParam = raw (outputGain);
@@ -425,6 +430,13 @@ void VOCAudioProcessor::readBlockParameters()
     fs.reverbPreDelayMs = mp.reverbPre->load(); fs.reverbDamping = mp.reverbDamp->load() * 0.01f;
     fs.reverbMix = mp.reverbMix->load() * 0.01f;
     fs.tone = mp.tone->load() * 0.01f; fs.limiter = on (mp.limiter);
+    fs.orbitOn = on (mp.orbitOn);
+    fs.orbit.mode = (int) mp.orbitMode->load();
+    orbitSyncOn = on (mp.orbitSync); orbitMsParam = mp.orbitTime->load(); orbitDivIdx = (int) mp.orbitDiv->load();
+    fs.orbit.feedback = mp.orbitFb->load() * 0.01f; fs.orbit.density = mp.orbitDensity->load() * 0.01f;
+    fs.orbit.width = mp.orbitWidth->load() * 0.01f; fs.orbit.lowCutHz = mp.orbitLow->load(); fs.orbit.highCutHz = mp.orbitHigh->load();
+    fs.orbit.modRateHz = mp.orbitModRate->load(); fs.orbit.modDepth = mp.orbitModDepth->load() * 0.01f;
+    fs.orbit.duck = mp.orbitDuck->load() * 0.01f; fs.orbit.freeze = on (mp.orbitFreeze); fs.orbit.mix = mp.orbitMix->load() * 0.01f;
 
     arpOctaves = (int) arpModeParam->load();
     arpDir     = (voc::dsp::Arpeggiator::Direction) (int) arpDirParam->load();
@@ -751,7 +763,7 @@ void VOCAudioProcessor::processChunk (juce::AudioBuffer<float>& buffer, int star
     }
 
     // 2) FX RACK (chorus -> drive -> filtro -> delay -> reverb) no sinal processado
-    fx.processWet (wet[0], wet[1], n, fxSettings, mod.cutoffOct);
+    fx.processWet (wet[0], wet[1], n, fxSettings, mod.cutoffOct, monoChunk.get());
 
     // 3) mix seco/processado + ganho de saida
     for (int i = 0; i < n; ++i)
@@ -837,6 +849,8 @@ void VOCAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
             if (auto ppq = pos->getPpqPosition()) blockPpq = *ppq;
             hostPlaying = pos->getIsPlaying();
         }
+    fxSettings.orbit.timeSeconds = orbitSyncOn ? (float) juce::jmin (2.0, voc::dsp::divisionBeats (orbitDivIdx) * 60.0 / juce::jmax (20.0, hostBpm))
+                                               : orbitMsParam * 0.001f;
     fxSettings.delaySeconds = delaySyncOn ? (float) (voc::dsp::divisionBeats (delayDivIdx) * 60.0 / juce::jmax (20.0, hostBpm))
                                           : delayMsParam * 0.001f;
 

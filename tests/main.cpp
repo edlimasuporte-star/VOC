@@ -1,3 +1,4 @@
+#include <cstring>
 #include <juce_core/juce_core.h>
 #include <juce_events/juce_events.h>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -58,6 +59,11 @@ static int snapshot (const juce::File& dir, float scale)
         rack.openDrawer (pg);
         for (int i = 0; i < 40; ++i) rack.tick (1.0f / 30.0f);
         save (juce::String ("editor_drawer_") + pages[pg] + ".png");
+        if (juce::String (pages[pg]) == "fx")
+        {
+            rack.scrollDrawerToEnd();
+            save ("editor_drawer_fx_end.png");
+        }
     }
     base.reset();
     return 0;
@@ -98,6 +104,49 @@ int main (int argc, char** argv)
         }
         const double ms = juce::Time::getMillisecondCounterHiRes() - t0;
         std::printf ("bench: %.2f %% of one core (mode %d)\n", 100.0 * ms / (seconds * 1000.0), mode);
+        return 0;
+    }
+    if (argc >= 2 && juce::String (argv[1]) == "--preset-hashes")
+    {
+        // "impressao digital" do som de cada preset de fabrica (para provar que uma mudanca nao altera presets)
+        VOCAudioProcessor probe;
+        const int count = probe.getPresetManager().getPresets().size();
+        for (int idx = 0; idx < count; ++idx)
+        {
+            VOCAudioProcessor p;
+            p.setPlayConfigDetails (2, 2, 48000.0, 256);
+            p.prepareToPlay (48000.0, 256);
+            p.applyPresetTree (p.getPresetManager().loadTree (idx), idx, false);
+            juce::AudioBuffer<float> buf (2, 256);
+            juce::MidiBuffer midi;
+            midi.addEvent (juce::MidiMessage::noteOn (1, 64, (juce::uint8) 100), 0);   // para presets MIDI Poly / MIDI notes
+            uint64_t h = 1469598103934665603ull;
+            double phase = 0.0, sum = 0.0;
+            for (int b = 0; b < 375; ++b)   // 2 s
+            {
+                for (int i = 0; i < 256; ++i)
+                {
+                    const double t = (b * 256 + i) / 48000.0;
+                    const double f = 220.0 * std::pow (2.0, 0.25 * std::sin (2.0 * juce::MathConstants<double>::pi * 5.0 * t) / 12.0);
+                    phase += 2.0 * juce::MathConstants<double>::pi * f / 48000.0;
+                    const float s = (std::fmod (t, 1.0) < 0.7 ? 0.25f : 0.0f) * (float) (std::sin (phase) + 0.5 * std::sin (2.0 * phase));
+                    buf.setSample (0, i, s); buf.setSample (1, i, s);
+                }
+                p.processBlock (buf, midi);
+                midi.clear();
+                for (int c = 0; c < 2; ++c)
+                    for (int i = 0; i < 256; ++i)
+                    {
+                        const float y = buf.getSample (c, i);
+                        uint32_t bits; std::memcpy (&bits, &y, 4);
+                        h = (h ^ bits) * 1099511628211ull;
+                        sum += (double) y * y;
+                    }
+            }
+            const auto& info = p.getPresetManager().getPresets()[idx];
+            std::printf ("%02d %-12s %-18s rms=%.6f hash=%016llx\n", idx, info.category.toRawUTF8(), info.name.toRawUTF8(),
+                         std::sqrt (sum / (375.0 * 512.0)), (unsigned long long) h);
+        }
         return 0;
     }
     if (argc >= 2 && juce::String (argv[1]) == "--dump-params")

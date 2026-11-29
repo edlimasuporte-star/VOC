@@ -58,11 +58,18 @@ public:
     {
         auto tempRoot = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("VOCPresetTests_" + juce::String (juce::Random::getSystemRandom().nextInt()));
 
-        beginTest ("Factory presets: 4 categories x 8, valid parameters, unique names");
+        beginTest ("Factory presets: 5 categories x 8, valid parameters, unique names, original numbering kept");
         {
             VOCAudioProcessor p;
             auto& pm = p.getPresetManager();
-            expectEquals (pm.getNumFactoryPresets(), 32);
+            expectEquals (pm.getNumFactoryPresets(), 40);
+            // numeros de Program Change das categorias originais nao mudam com a categoria SPACE (v1.1)
+            expectEquals (pm.getPresets()[0].name, juce::String ("Glass Choir"));
+            expectEquals (pm.getPresets()[8].name, juce::String ("Timber Stack"));
+            expectEquals (pm.getPresets()[16].name, juce::String ("Folk Ghost"));
+            expectEquals (pm.getPresets()[24].name, juce::String ("Robot Gospel"));
+            expectEquals (pm.getPresets()[31].name, juce::String ("Night Runner"));
+            expectEquals (pm.getPresets()[32].category, juce::String ("SPACE"));
             std::map<juce::String, int> perCat;
             juce::StringArray names;
             for (int i = 0; i < pm.getNumFactoryPresets(); ++i)
@@ -87,9 +94,9 @@ public:
                     }
                 }
             }
-            for (auto* cat : { "POP", "ALTERNATIVE", "INDIE", "ELECTRONIC" })
+            for (auto* cat : { "POP", "ALTERNATIVE", "INDIE", "ELECTRONIC", "SPACE" })
                 expect (perCat[cat] >= 8, juce::String ("category ") + cat);
-            expectEquals (p.getNumPrograms(), 32);
+            expectEquals (p.getNumPrograms(), 40);
             expect (p.getProgramName (0).startsWith ("POP"));
         }
 
@@ -240,7 +247,7 @@ public:
             int failures = 0;
             for (int n = 0; n < 400 && failures < 10; ++n)
             {
-                if (n % 20 == 0) p.loadPreset (rng.nextInt (32));
+                if (n % 20 == 0) p.loadPreset (rng.nextInt (40));
                 const auto current = pm.currentParams();
                 voc::presets::MindEngine::Settings s;
                 s.category = rng.nextInt (5);
@@ -263,7 +270,8 @@ public:
                     expect (out.at ("output") <= 1.5f && out.at ("leadLevel") <= 0.001f && out.at ("mix") >= 50.0f, "mix safety");
                 if (unlocked (voc::presets::LockFx))
                     expect (out.at ("limiter") > 0.5f && out.at ("reverbMix") <= 40.0f && out.at ("delayFeedback") <= 60.0f
-                            && out.at ("driveAmount") <= 18.0f, "fx safety");
+                            && out.at ("driveAmount") <= 18.0f && out.at ("orbitMix") <= 45.0f && out.at ("orbitFeedback") <= 88.0f
+                            && out.at ("orbitFreeze") < 0.5f, "fx safety");
                 if (unlocked (voc::presets::LockHarmony))
                 {
                     const int hm = (int) out.at ("harmonyMode");

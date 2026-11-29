@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOCPreset name="Slingshot" category="SPACE" version="1">
+  <PARAM id="retune" value="5"/>
+  <PARAM id="harmony" value="30"/>
+  <PARAM id="v1On" value="1"/>
+  <PARAM id="v1Interval" value="2"/>
+  <PARAM id="v1Level" value="-8"/>
+  <PARAM id="v1Pan" value="-30"/>
+  <PARAM id="v2On" value="0"/>
+  <PARAM id="v3On" value="0"/>
+  <PARAM id="v4On" value="0"/>
+  <PARAM id="orbitOn" value="1"/>
+  <PARAM id="orbitMode" value="0"/>
+  <PARAM id="orbitMix" value="30"/>
+  <PARAM id="orbitFeedback" value="55"/>
+  <PARAM id="orbitTime" value="500"/>
+  <PARAM id="orbitDensity" value="20"/>
+  <PARAM id="orbitDuck" value="30"/>
+  <PARAM id="orbitModDepth" value="15"/>
+  <PARAM id="orbitModRate" value="0.4"/>
+  <PARAM id="orbitLowCut" value="120"/>
+  <PARAM id="orbitHighCut" value="9000"/>
+  <PARAM id="orbitWidth" value="100"/>
+  <PARAM id="orbitSync" value="1"/>
+  <PARAM id="orbitDivision" value="4"/>
+</VOCPreset>

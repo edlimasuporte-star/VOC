@@ -123,6 +123,22 @@ namespace ParamIDs
     inline constexpr const char* reverbPreDelay = "reverbPreDelay";
     inline constexpr const char* reverbDamping = "reverbDamping";
     inline constexpr const char* reverbMix     = "reverbMix";
+    // ORBIT (v1.1): delays e reverbs espaciais, depois do reverb no FX RACK
+    inline constexpr const char* orbitOn       = "orbitOn";
+    inline constexpr const char* orbitMode     = "orbitMode";
+    inline constexpr const char* orbitSync     = "orbitSync";
+    inline constexpr const char* orbitTime     = "orbitTime";
+    inline constexpr const char* orbitDivision = "orbitDivision";
+    inline constexpr const char* orbitFeedback = "orbitFeedback";
+    inline constexpr const char* orbitDensity  = "orbitDensity";
+    inline constexpr const char* orbitWidth    = "orbitWidth";
+    inline constexpr const char* orbitLowCut   = "orbitLowCut";
+    inline constexpr const char* orbitHighCut  = "orbitHighCut";
+    inline constexpr const char* orbitModRate  = "orbitModRate";
+    inline constexpr const char* orbitModDepth = "orbitModDepth";
+    inline constexpr const char* orbitDuck     = "orbitDuck";
+    inline constexpr const char* orbitFreeze   = "orbitFreeze";
+    inline constexpr const char* orbitMix      = "orbitMix";
     inline constexpr const char* tone          = "tone";
     inline constexpr const char* limiter       = "limiter";
 
@@ -153,6 +169,7 @@ int vocoderBandCount (int index);
 const juce::StringArray& lfoShapeNames();
 const juce::StringArray& modDestNames();
 const juce::StringArray& divisionNames();
+const juce::StringArray& orbitModeNames();
 
 // Parametros dos LFOs (lfo = 1..2): lfo1Shape, lfo1Sync, lfo1Rate, lfo1Division, lfo1Dest, lfo1Amount
 juce::String lfoParamID (int lfo, const char* suffix);

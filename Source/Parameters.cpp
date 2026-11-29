@@ -80,6 +80,12 @@ juce::String lfoParamID (int lfo, const char* suffix)
     return "lfo" + juce::String (lfo) + suffix;
 }
 
+const juce::StringArray& orbitModeNames()
+{
+    static const juce::StringArray names { "Wide Echo", "Dense Hall", "Bloom", "Shimmer", "Dark Tail", "Cloud" };
+    return names;
+}
+
 const juce::StringArray& keyNames()
 {
     static const juce::StringArray names { "C", "C#", "D", "D#", "E", "F",
@@ -385,6 +391,23 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
         pid (ParamIDs::liveMode), "Engine Mode", StringArray { "Live", "Studio" }, 0));
 
     layout.add (std::make_unique<AudioParameterBool> (pid (ParamIDs::bypass), "Bypass", false));
+
+    // ---- ORBIT (v1.1, no fim da lista: nao muda a ordem dos parametros existentes)
+    layout.add (std::make_unique<AudioParameterBool> (pid (ParamIDs::orbitOn), "Orbit On", false));
+    layout.add (std::make_unique<AudioParameterChoice> (pid (ParamIDs::orbitMode), "Orbit Mode", orbitModeNames(), 1));
+    layout.add (std::make_unique<AudioParameterBool> (pid (ParamIDs::orbitSync), "Orbit Sync", false));
+    ms (ParamIDs::orbitTime, "Orbit Time", 20.0f, 2000.0f, 300.0f, 450.0f);
+    layout.add (std::make_unique<AudioParameterChoice> (pid (ParamIDs::orbitDivision), "Orbit Division", divisionNames(), 4)); // 1/4
+    pct (ParamIDs::orbitFeedback, "Orbit Feedback", 60.0f);
+    pct (ParamIDs::orbitDensity, "Orbit Density", 60.0f);
+    pct (ParamIDs::orbitWidth, "Orbit Width", 100.0f);
+    hz (ParamIDs::orbitLowCut, "Orbit Low Cut", 20.0f, 1000.0f, 150.0f, 120.0f);
+    hz (ParamIDs::orbitHighCut, "Orbit High Cut", 1000.0f, 20000.0f, 6000.0f, 9000.0f);
+    hz (ParamIDs::orbitModRate, "Orbit Mod Rate", 0.01f, 5.0f, 0.5f, 0.4f);
+    pct (ParamIDs::orbitModDepth, "Orbit Mod Depth", 40.0f);
+    pct (ParamIDs::orbitDuck, "Orbit Duck", 0.0f);
+    layout.add (std::make_unique<AudioParameterBool> (pid (ParamIDs::orbitFreeze), "Orbit Freeze", false));
+    pct (ParamIDs::orbitMix, "Orbit Mix", 30.0f);
 
     return layout;
 }

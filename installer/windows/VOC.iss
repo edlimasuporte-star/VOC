@@ -1,7 +1,7 @@
 ; Instalador Windows do VOC (Inno Setup 6)
 ; Compilar: iscc /DAppVersion=1.0.0 /DArtDir=<pasta Release dos artefatos> /DOutDir=<saida> installer\windows\VOC.iss
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.1.0"
 #endif
 #ifndef ArtDir
   #define ArtDir "..\..\build\VOC_artefacts\Release"
