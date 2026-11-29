@@ -15,6 +15,8 @@ Depois de instalar, reescaneie os plugins na DAW (Ableton Live: *Settings → Pl
 
 Também há arquivos `.zip` com os plugins soltos, para instalação manual (tabela abaixo).
 
+**Guia do usuário (PDF):** [Português](docs/manual/VOC_Guia_do_Usuario_PT-BR.pdf) · [Español](docs/manual/VOC_Guia_del_Usuario_ES.pdf) · [English](docs/manual/VOC_User_Guide_EN.pdf). Gerado por `tools/manual/build_manual.py`.
+
 **Requisitos:** macOS 11 ou mais novo (Apple Silicon ou Intel), Windows 10/11 64 bits, host VST3 ou AU, 44,1 a 192 kHz, buffers de 32 a 2048 amostras.
 
 ## Compilar
