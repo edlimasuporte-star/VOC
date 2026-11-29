@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOCPreset name="Bright Duet" category="POP" version="1">
+  <PARAM id="retune" value="12"/>
+  <PARAM id="harmony" value="60"/>
+  <PARAM id="v1On" value="1"/>
+  <PARAM id="v1Interval" value="2"/>
+  <PARAM id="v1Level" value="-4"/>
+  <PARAM id="v1Pan" value="-20"/>
+  <PARAM id="v2On" value="0"/>
+  <PARAM id="v3On" value="0"/>
+  <PARAM id="v4On" value="0"/>
+  <PARAM id="chorusOn" value="1"/>
+  <PARAM id="chorusMode" value="0"/>
+  <PARAM id="chorusMix" value="40"/>
+  <PARAM id="chorusDepth" value="50"/>
+  <PARAM id="delayOn" value="1"/>
+  <PARAM id="delaySync" value="1"/>
+  <PARAM id="delayDivision" value="4"/>
+  <PARAM id="delayMix" value="12"/>
+  <PARAM id="delayFeedback" value="25"/>
+  <PARAM id="delayPingPong" value="0"/>
+  <PARAM id="delayHighCut" value="7000"/>
+  <PARAM id="delayLowCut" value="200"/>
+</VOCPreset>

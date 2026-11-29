@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOCPreset name="Radio Shine" category="POP" version="1">
+  <PARAM id="retune" value="8"/>
+  <PARAM id="harmony" value="40"/>
+  <PARAM id="tone" value="30"/>
+  <PARAM id="v1On" value="1"/>
+  <PARAM id="v1Interval" value="2"/>
+  <PARAM id="v1Level" value="-6"/>
+  <PARAM id="v1Pan" value="-30"/>
+  <PARAM id="v2On" value="0"/>
+  <PARAM id="v3On" value="0"/>
+  <PARAM id="v4On" value="0"/>
+  <PARAM id="driveOn" value="1"/>
+  <PARAM id="driveType" value="0"/>
+  <PARAM id="driveAmount" value="6"/>
+  <PARAM id="driveMix" value="40"/>
+  <PARAM id="driveTone" value="65"/>
+  <PARAM id="reverbOn" value="1"/>
+  <PARAM id="reverbType" value="1"/>
+  <PARAM id="reverbMix" value="12"/>
+  <PARAM id="reverbDecay" value="1.4"/>
+  <PARAM id="reverbSize" value="50"/>
+</VOCPreset>

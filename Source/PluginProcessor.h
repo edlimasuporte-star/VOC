@@ -14,6 +14,7 @@
 #include "dsp/Vocoder.h"
 #include "dsp/Modulators.h"
 #include "dsp/FxRack.h"
+#include "presets/PresetManager.h"
 
 class VOCAudioProcessor final : public juce::AudioProcessor,
                                 private juce::Timer
@@ -40,10 +41,11 @@ public:
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 0.0; }
 
-    int getNumPrograms() override { return 1; }
-    int getCurrentProgram() override { return 0; }
-    void setCurrentProgram (int) override {}
-    const juce::String getProgramName (int) override { return "Init"; }
+    // Programas do host = presets de fabrica (lista fixa)
+    int getNumPrograms() override;
+    int getCurrentProgram() override;
+    void setCurrentProgram (int) override;
+    const juce::String getProgramName (int) override;
     void changeProgramName (int, const juce::String&) override {}
 
     void getStateInformation (juce::MemoryBlock& destData) override;
@@ -86,6 +88,29 @@ public:
     // Preferencias de UI salvas no projeto
     static constexpr const char* kUiAnimation = "uiAnimation";
     static constexpr const char* kUiScale     = "uiScale";
+
+    //==============================================================================
+    // Presets e MIND (message thread)
+    voc::presets::PresetManager& getPresetManager() noexcept { return presetManager; }
+    /** Carrega um preset da lista com crossfade (Program Change, UI, host). */
+    void loadPreset (int index);
+    void stepPreset (int delta);
+    /** Aplica uma arvore de preset: fade de 10 ms, troca os valores, fade de volta. */
+    void applyPresetTree (const juce::ValueTree& tree, int index, bool fade = true);
+    bool isPresetChangePending() const noexcept { return pendingPreset.isValid(); }
+
+    voc::presets::MindEngine::Settings getMindSettings() const;
+    void setMindSettings (const voc::presets::MindEngine::Settings&);
+    bool isKeyLocked() const { return (getMindSettings().locks & (1u << voc::presets::LockKey)) != 0; }
+    /** Gera um preset novo (MIND). fade=false aplica na hora (testes). */
+    void mindGenerate (bool fade = true);
+    bool mindUndo();
+    bool mindRedo();
+    voc::presets::KeyDetector::Result getKeySuggestion() const { return keyDetector.estimate(); }
+    float getKeyListenSeconds() const { return keyDetector.heardSeconds(); }
+    bool applyKeySuggestion();
+    /** Testes: alimenta o detector de tonalidade diretamente. */
+    voc::presets::KeyDetector& getKeyDetector() noexcept { return keyDetector; }
 
     /** Tarefas do message thread (latencia, Key Follow, MIDI Learn). Chamado pelo timer; publico para testes. */
     void runMessageThreadTasks() { timerCallback(); }
@@ -278,6 +303,7 @@ private:
 
     juce::SmoothedValue<float> mixSmoothed, gainSmoothed;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> bypassFade; // 1 = processado, 0 = bypass
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> presetFade; // troca de preset sem estalo
 
     static constexpr int kChunk = 64;
     juce::HeapBlock<float> monoChunk, leadChunk[2], harmChunk[2], vocChunk[2], carChunk[2], modChunk, wetChunk[2], procChunk[2];
@@ -293,6 +319,23 @@ private:
     std::atomic<int> pendingHostKey { -1 };
 
     Meters meters;
+
+    // Presets / MIND
+    voc::presets::PresetManager presetManager { apvts };
+    voc::presets::MindEngine mind { apvts };
+    voc::presets::KeyDetector keyDetector;
+    juce::Random mindRandom;
+    juce::ValueTree pendingPreset;
+    int pendingIndex = -1, pendingTicks = 0;
+    std::atomic<bool> presetFadeRequest { false }, presetFadeAtZero { false };
+    std::atomic<int> pendingProgram { -1 };
+    bool prepared = false;
+    // notas cantadas -> detector de tonalidade (FIFO lock-free, ~50 por segundo)
+    static constexpr int kNoteFifoSize = 512;
+    juce::AbstractFifo noteFifo { kNoteFifoSize };
+    std::array<float, kNoteFifoSize> noteBuffer {};
+    int noteClock = 0;
+    double lastKeyDecay = 0.0;
 
     static constexpr int kNumCC = 128;
     juce::Array<juce::RangedAudioParameter*> learnParams;   // indice -> parametro

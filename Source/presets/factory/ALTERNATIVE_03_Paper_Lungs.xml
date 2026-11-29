@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOCPreset name="Paper Lungs" category="ALTERNATIVE" version="1">
+  <PARAM id="retune" value="40"/>
+  <PARAM id="harmonyMode" value="2"/>
+  <PARAM id="harmony" value="70"/>
+  <PARAM id="formant" value="-5"/>
+  <PARAM id="choirSize" value="3"/>
+  <PARAM id="chorusOn" value="1"/>
+  <PARAM id="chorusMode" value="1"/>
+  <PARAM id="chorusMix" value="30"/>
+  <PARAM id="chorusRate" value="0.4"/>
+  <PARAM id="chorusDepth" value="45"/>
+  <PARAM id="filterOn" value="1"/>
+  <PARAM id="filterType" value="0"/>
+  <PARAM id="filterCutoff" value="4500"/>
+  <PARAM id="filterResonance" value="15"/>
+  <PARAM id="reverbOn" value="1"/>
+  <PARAM id="reverbType" value="1"/>
+  <PARAM id="reverbMix" value="22"/>
+  <PARAM id="reverbDecay" value="2.2"/>
+  <PARAM id="reverbSize" value="50"/>
+</VOCPreset>

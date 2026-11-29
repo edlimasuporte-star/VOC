@@ -209,6 +209,10 @@ void VOCAudioProcessor::prepareToPlay (double sampleRate, int /*samplesPerBlock*
     mixSmoothed.reset (sampleRate, 0.03);
     gainSmoothed.reset (sampleRate, 0.03);
     bypassFade.reset (sampleRate, 0.010); // crossfade de bypass de 10 ms
+    presetFade.reset (sampleRate, 0.010);
+    presetFade.setCurrentAndTargetValue (1.0f);
+    presetFadeAtZero.store (false);
+    prepared = true;
     mixSmoothed.setCurrentAndTargetValue (mixParam->load() * 0.01f);
     gainSmoothed.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (outputParam->load()));
     bypassFade.setCurrentAndTargetValue (bypassParam->get() ? 0.0f : 1.0f);
@@ -216,7 +220,7 @@ void VOCAudioProcessor::prepareToPlay (double sampleRate, int /*samplesPerBlock*
     setLatencySamples (latency);
 }
 
-void VOCAudioProcessor::releaseResources() {}
+void VOCAudioProcessor::releaseResources() { prepared = false; }
 
 //==============================================================================
 float VOCAudioProcessor::nextRandom() noexcept
@@ -232,6 +236,12 @@ void VOCAudioProcessor::handleMidi (const juce::MidiMessage& m) noexcept
 {
     const int ch = m.getChannel();
     const bool isKeyFollowChannel = keyFollowEnabledCache && ch == keyFollowChannelCache;
+
+    if (m.isProgramChange())
+    {
+        pendingProgram.store (m.getProgramChangeNumber(), std::memory_order_relaxed);
+        return;
+    }
 
     if (m.isController())
     {
@@ -763,7 +773,7 @@ void VOCAudioProcessor::processChunk (juce::AudioBuffer<float>& buffer, int star
     for (int i = 0; i < n; ++i)
     {
         const float proc = bypassFade.getNextValue();
-        const float eng  = engineFade.getNextValue();
+        const float eng  = engineFade.getNextValue() * presetFade.getNextValue();
         const int64_t u  = u0 + i;
         for (int ch = 0; ch < outChannels; ++ch)
         {
@@ -799,6 +809,17 @@ void VOCAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         else
             engineFade.setTargetValue (0.0f);
     }
+
+    // Troca de preset: fade-out de 10 ms; o message thread aplica os valores no silencio
+    const bool presetMute = presetFadeRequest.load (std::memory_order_acquire);
+    presetFade.setTargetValue (presetMute ? 0.0f : 1.0f);
+    if (presetMute && presetFade.getCurrentValue() <= 0.0f && ! presetFadeAtZero.load())
+    {
+        fx.reset();                 // caudas do preset anterior nao vazam para o novo
+        presetFadeAtZero.store (true, std::memory_order_release);
+    }
+    else if (! presetMute)
+        presetFadeAtZero.store (false);
 
     // Transporte do host (arpejador sincronizado)
     double blockPpq = 0.0;
@@ -860,6 +881,21 @@ void VOCAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     meters.outputLevel.store (outRms, std::memory_order_relaxed);
     storeMax (meters.inputPeak, inRms);
     storeMax (meters.outputPeak, outRms);
+
+    // notas cantadas para o detector de tonalidade (a cada ~20 ms)
+    noteClock += numSamples;
+    const int notePeriod = (int) (currentSampleRate * 0.02);
+    if (noteClock >= notePeriod)
+    {
+        noteClock %= juce::jmax (1, notePeriod);
+        if (det.voiced)
+        {
+            int s1, n1, s2, n2;
+            noteFifo.prepareToWrite (1, s1, n1, s2, n2);
+            if (n1 > 0) noteBuffer[(size_t) s1] = det.midiNote;
+            noteFifo.finishedWrite (n1 + n2);
+        }
+    }
     meters.voiced.store (det.voiced, std::memory_order_relaxed);
     meters.detectedHz.store (det.voiced ? det.frequency : 0.0f, std::memory_order_relaxed);
     meters.detectedMidi.store (det.midiNote, std::memory_order_relaxed);
@@ -882,6 +918,35 @@ void VOCAudioProcessor::timerCallback()
             p->setValueNotifyingHost (p->convertTo0to1 ((float) k));
             p->endChangeGesture();
         }
+
+    // Program Change -> preset da lista
+    const int pc = pendingProgram.exchange (-1, std::memory_order_relaxed);
+    if (pc >= 0 && pc < presetManager.getPresets().size())
+        loadPreset (pc);
+
+    // troca de preset: aplica quando o audio chegou ao silencio (ou sem audio rodando)
+    if (pendingPreset.isValid() && (presetFadeAtZero.load (std::memory_order_acquire) || ++pendingTicks > 5))
+    {
+        const auto tree = pendingPreset;
+        pendingPreset = {};
+        presetManager.applyTree (tree, isKeyLocked());
+        presetManager.setCurrent (pendingIndex, tree.getProperty ("name").toString(), tree.getProperty ("category").toString());
+        presetFadeRequest.store (false, std::memory_order_release);
+    }
+
+    // detector de tonalidade
+    {
+        const double now = juce::Time::getMillisecondCounterHiRes() * 0.001;
+        if (lastKeyDecay > 0.0)
+            keyDetector.decay ((float) juce::jlimit (0.0, 1.0, now - lastKeyDecay));
+        lastKeyDecay = now;
+        int s1, n1, s2, n2;
+        const int ready = noteFifo.getNumReady();
+        noteFifo.prepareToRead (ready, s1, n1, s2, n2);
+        for (int i = 0; i < n1; ++i) keyDetector.addNote (noteBuffer[(size_t) (s1 + i)], 0.02f);
+        for (int i = 0; i < n2; ++i) keyDetector.addNote (noteBuffer[(size_t) (s2 + i)], 0.02f);
+        noteFifo.finishedRead (n1 + n2);
+    }
 
     // MIDI Learn: associa o CC recebido ao parametro em aprendizado
     const int learned = learnedCC.exchange (-1, std::memory_order_relaxed);
@@ -990,7 +1055,127 @@ void VOCAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
             }
             tree.removeChild (learn, nullptr);
             apvts.replaceState (tree);
+            presetManager.syncFromState();
         }
+}
+
+//==============================================================================
+int VOCAudioProcessor::getNumPrograms()
+{
+    return juce::jmax (1, presetManager.getNumFactoryPresets());
+}
+
+int VOCAudioProcessor::getCurrentProgram()
+{
+    const int i = presetManager.getCurrentIndex();
+    return juce::isPositiveAndBelow (i, presetManager.getNumFactoryPresets()) ? i : 0;
+}
+
+void VOCAudioProcessor::setCurrentProgram (int index)
+{
+    if (! juce::isPositiveAndBelow (index, presetManager.getNumFactoryPresets())) return;
+    // alguns hosts (VST3) trocam o programa pelo thread de audio: enfileira para o message thread
+    if (juce::MessageManager::existsAndIsCurrentThread()) loadPreset (index);
+    else pendingProgram.store (index, std::memory_order_relaxed);
+}
+
+const juce::String VOCAudioProcessor::getProgramName (int index)
+{
+    const auto& list = presetManager.getPresets();
+    return juce::isPositiveAndBelow (index, list.size()) ? list[index].category + " - " + list[index].name : juce::String ("Default");
+}
+
+void VOCAudioProcessor::loadPreset (int index)
+{
+    auto tree = presetManager.loadTree (index);
+    if (tree.isValid())
+        applyPresetTree (tree, index);
+}
+
+void VOCAudioProcessor::stepPreset (int delta)
+{
+    const int n = presetManager.getPresets().size();
+    if (n == 0) return;
+    int i = presetManager.getCurrentIndex();
+    i = i < 0 ? (delta > 0 ? 0 : n - 1) : ((i + delta) % n + n) % n;
+    loadPreset (i);
+}
+
+void VOCAudioProcessor::applyPresetTree (const juce::ValueTree& tree, int index, bool fade)
+{
+    if (! fade || ! prepared)
+    {
+        pendingPreset = {};
+        presetManager.applyTree (tree, isKeyLocked());
+        presetManager.setCurrent (index, tree.getProperty ("name").toString(), tree.getProperty ("category").toString());
+        presetFadeRequest.store (false);
+        return;
+    }
+    pendingPreset = tree;
+    pendingIndex = index;
+    pendingTicks = 0;
+    presetFadeRequest.store (true, std::memory_order_release);
+}
+
+voc::presets::MindEngine::Settings VOCAudioProcessor::getMindSettings() const
+{
+    voc::presets::MindEngine::Settings s;
+    const auto& st = apvts.state;
+    s.category  = juce::jlimit (0, (int) voc::presets::MindEngine::NumCategories - 1,
+                                (int) st.getProperty ("mindCategory", (int) voc::presets::MindEngine::Surprise));
+    s.intensity = juce::jlimit (0.0f, 1.0f, (float) (double) st.getProperty ("mindIntensity", 0.6));
+    s.locks     = (juce::uint32) (int) st.getProperty ("mindLocks", 1 << voc::presets::LockKey);
+    s.autoKey   = (bool) st.getProperty ("mindAutoKey", true);
+    return s;
+}
+
+void VOCAudioProcessor::setMindSettings (const voc::presets::MindEngine::Settings& s)
+{
+    auto& st = apvts.state;
+    st.setProperty ("mindCategory", s.category, nullptr);
+    st.setProperty ("mindIntensity", s.intensity, nullptr);
+    st.setProperty ("mindLocks", (int) s.locks, nullptr);
+    st.setProperty ("mindAutoKey", s.autoKey, nullptr);
+}
+
+void VOCAudioProcessor::mindGenerate (bool fade)
+{
+    const auto current = presetManager.currentParams();
+    const auto result = mind.generate (current, presetManager.factoryTemplates(), getMindSettings(), keyDetector.estimate(), mindRandom);
+    const auto origin = presetManager.makeTree (current, presetManager.getCurrentName(), presetManager.getCurrentCategory());
+    auto tree = presetManager.makeTree (result, voc::presets::MindEngine::randomName (mindRandom), voc::presets::PresetManager::kMindCategory);
+    presetManager.pushHistory (origin, tree);
+    applyPresetTree (tree, -1, fade);
+}
+
+bool VOCAudioProcessor::mindUndo()
+{
+    auto t = presetManager.historyStep (-1);
+    if (! t.isValid()) return false;
+    applyPresetTree (t, presetManager.indexOf (t.getProperty ("category"), t.getProperty ("name")));
+    return true;
+}
+
+bool VOCAudioProcessor::mindRedo()
+{
+    auto t = presetManager.historyStep (1);
+    if (! t.isValid()) return false;
+    applyPresetTree (t, -1);
+    return true;
+}
+
+bool VOCAudioProcessor::applyKeySuggestion()
+{
+    const auto r = keyDetector.estimate();
+    if (! r.valid) return false;
+    for (auto [id, v] : { std::pair<const char*, float> { voc::ParamIDs::key, (float) r.key }, { voc::ParamIDs::scale, (float) r.scale } })
+        if (auto* p = apvts.getParameter (id))
+        {
+            p->beginChangeGesture();
+            p->setValueNotifyingHost (p->convertTo0to1 (v));
+            p->endChangeGesture();
+        }
+    return true;
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()

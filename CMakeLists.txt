@@ -54,7 +54,9 @@ juce_add_plugin(VOC
 
 juce_generate_juce_header(VOC)
 
-# Arte e fontes embutidas (fontes DM Mono e Archivo Black: SIL Open Font License)
+file(GLOB VOC_FACTORY_PRESETS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/Source/presets/factory/*.xml)
+
+# Arte, fontes e presets de fabrica embutidos (fontes DM Mono e Archivo Black: SIL Open Font License)
 juce_add_binary_data(VOCAssets
     NAMESPACE VOCBinary
     HEADER_NAME VOCBinaryData.h
@@ -64,6 +66,7 @@ juce_add_binary_data(VOCAssets
         Resources/fonts/DMMono-Regular.ttf
         Resources/fonts/DMMono-Medium.ttf
         Resources/fonts/ArchivoBlack-Regular.ttf
+        ${VOC_FACTORY_PRESETS}
 )
 set_target_properties(VOCAssets PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
 
@@ -79,10 +82,13 @@ target_sources(VOC PRIVATE
     Source/dsp/Vocoder.cpp
     Source/dsp/FxRack.cpp
     Source/dsp/PitchCorrector.cpp
+    Source/presets/PresetManager.cpp
+    Source/presets/MindEngine.cpp
     Source/ui/VintageTheme.cpp
     Source/ui/VintageControls.cpp
     Source/ui/HelmetVisualizer.cpp
     Source/ui/EditDrawer.cpp
+    Source/ui/MindPanel.cpp
 )
 
 target_include_directories(VOC PRIVATE Source)

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOCPreset name="Attic Tape" category="INDIE" version="1">
+  <PARAM id="retune" value="100"/>
+  <PARAM id="humanize" value="30"/>
+  <PARAM id="harmony" value="30"/>
+  <PARAM id="tone" value="-15"/>
+  <PARAM id="v1On" value="1"/>
+  <PARAM id="v1Interval" value="2"/>
+  <PARAM id="v1Level" value="-8"/>
+  <PARAM id="v1Pan" value="-30"/>
+  <PARAM id="v2On" value="0"/>
+  <PARAM id="v3On" value="0"/>
+  <PARAM id="v4On" value="0"/>
+  <PARAM id="driveOn" value="1"/>
+  <PARAM id="driveType" value="0"/>
+  <PARAM id="driveAmount" value="10"/>
+  <PARAM id="driveMix" value="60"/>
+  <PARAM id="driveTone" value="50"/>
+  <PARAM id="filterOn" value="1"/>
+  <PARAM id="filterType" value="0"/>
+  <PARAM id="filterCutoff" value="6500"/>
+  <PARAM id="filterResonance" value="10"/>
+  <PARAM id="reverbOn" value="1"/>
+  <PARAM id="reverbType" value="0"/>
+  <PARAM id="reverbMix" value="18"/>
+  <PARAM id="reverbDecay" value="1.0"/>
+  <PARAM id="reverbSize" value="35"/>
+</VOCPreset>

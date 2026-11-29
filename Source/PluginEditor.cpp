@@ -67,25 +67,38 @@ VOCRackView::VOCRackView (VOCAudioProcessor& p)
                                                              &majButton, &minButton, &autoButton, &midiButton })
         addAndMakeVisible (c);
 
-    // barra de presets (o gerenciador de presets e o MIND entram na fase 7)
+    // barra de presets
     prevButton.getProperties().set ("chevron", -1);
     nextButton.getProperties().set ("chevron", 1);
     for (auto* b : { &prevButton, &nextButton })
     {
         setupRackButton (*b, 18.0f);
-        b->setTooltip ("Preset browser: coming with the preset manager");
         addAndMakeVisible (b);
     }
+    prevButton.setTooltip ("Previous preset");
+    nextButton.setTooltip ("Next preset");
+    prevButton.onClick = [this] { proc.stepPreset (-1); };
+    nextButton.onClick = [this] { proc.stepPreset (1); };
+    presetDisplay.setTooltip ("Click to browse presets");
+    presetDisplay.onClick = [this] { showPresetMenu(); };
+    addAndMakeVisible (presetDisplay);
+
     mindButton.getProperties().set ("accent", true);
-    mindButton.setTooltip ("MIND: generates a new preset (coming with the preset manager)");
+    mindButton.setTooltip ("MIND: generate a new preset in key (right-click: MIND settings)");
     setupRackButton (mindButton);
+    mindButton.onClick = [this]
+    {
+        if (juce::ModifierKeys::currentModifiers.isPopupMenu()) setDrawerOpen (true, EditDrawer::Mind);
+        else proc.mindGenerate();
+    };
     addAndMakeVisible (mindButton);
 
     for (auto* b : { &majButton, &minButton, &autoButton, &midiButton })
         setupRackButton (*b);
 
     setupRackButton (saveButton);
-    saveButton.setTooltip ("Save preset (coming with the preset manager)");
+    saveButton.setTooltip ("Save the current sound as a preset");
+    saveButton.onClick = [this] { showSaveDialog(); };
     setupRackButton (fxButton);
     fxButton.setTooltip ("FX RACK: doubler, drive, filter, delay, reverb");
     fxButton.onClick = [this] { setDrawerOpen (! (drawerOpen && drawer.getPage() == EditDrawer::Fx), EditDrawer::Fx); };
@@ -102,6 +115,7 @@ VOCRackView::VOCRackView (VOCAudioProcessor& p)
     addChildComponent (drawerHolder);
     drawer.onClose = [this] { setDrawerOpen (false); };
     drawer.onAnimationChanged = [this] (bool on) { setAnimation (on); };
+    drawer.onSaveRequested = [this] { showSaveDialog(); };
 
     for (auto* l : std::initializer_list<Learnable*> { &lever, &tune, &harmony, &formant, &mix, &keyKnob,
                                                        &majButton, &minButton, &autoButton, &midiButton })
@@ -109,11 +123,13 @@ VOCRackView::VOCRackView (VOCAudioProcessor& p)
     drawer.collectLearnables (learnables);
 
     setAnimation ((bool) apvts.state.getProperty (VOCAudioProcessor::kUiAnimation, true));
+    updatePresetDisplay();
     tooltips = std::make_unique<juce::TooltipWindow> (this, 900);
 }
 
 VOCRackView::~VOCRackView()
 {
+    dialog.reset();
     tooltips.reset();
     setLookAndFeel (nullptr);
 }
@@ -158,6 +174,12 @@ void VOCRackView::tick (float dt)
     {
         fxButton.setToggleState (drawer.getPage() == EditDrawer::Fx, juce::dontSendNotification);
         editButton.setToggleState (drawer.getPage() != EditDrawer::Fx, juce::dontSendNotification);
+    }
+
+    if (++presetPollCounter >= 8) // ~4x por segundo
+    {
+        presetPollCounter = 0;
+        updatePresetDisplay();
     }
 
     // MIDI Learn: destaca o controle aguardando CC
@@ -229,15 +251,6 @@ void VOCRackView::paint (juce::Graphics& g)
         renderBackground (bg);
     }
     g.drawImageTransformed (background, juce::AffineTransform::scale (1.0f / backgroundScale));
-
-    // texto do visor de presets
-    auto d = kDisplay.reduced (14, 0);
-    g.setColour (Colours::displayCat);
-    g.setFont (monoFont (11.0f, 2.0f));
-    g.drawText (presetCategory, d, juce::Justification::centredLeft, false);
-    g.setColour (Colours::displayText);
-    g.setFont (monoFont (14.0f));
-    g.drawText (presetName, d, juce::Justification::centredRight, true);
 }
 
 void VOCRackView::resized()
@@ -247,6 +260,7 @@ void VOCRackView::resized()
     mindButton.setBounds (kContentR - 86, kHeaderY, 86, kHeaderH);
     nextButton.setBounds (mindButton.getX() - 8 - 44, kHeaderY, 44, kHeaderH);
     prevButton.setBounds (kDisplay.getX() - 8 - 44, kHeaderY, 44, kHeaderH);
+    presetDisplay.setBounds (kDisplay);
 
     screen.setBounds (kContentX, kBodyY, HelmetVisualizer::kWidth, HelmetVisualizer::kHeight);
 
@@ -275,6 +289,207 @@ void VOCRackView::resized()
     drawerHolder.setBounds (body);
     const float eased = 1.0f - std::pow (1.0f - drawerPos, 3.0f);
     drawer.setBounds (0, juce::roundToInt ((eased - 1.0f) * (float) body.getHeight()), body.getWidth(), body.getHeight());
+}
+
+//==============================================================================
+void PresetDisplay::set (const juce::String& cat, const juce::String& name, bool modified)
+{
+    if (cat == category && name == presetName && modified == dirty) return;
+    category = cat; presetName = name; dirty = modified;
+    repaint();
+}
+
+void PresetDisplay::paint (juce::Graphics& g)
+{
+    auto d = getLocalBounds().reduced (14, 0);
+    g.setColour (Colours::displayCat);
+    g.setFont (monoFont (11.0f, 2.0f));
+    const auto catW = juce::jmin (100, (int) juce::GlyphArrangement::getStringWidth (monoFont (11.0f, 2.0f), category) + 4);
+    g.drawText (category, d.removeFromLeft (catW), juce::Justification::centredLeft, true);
+    d.removeFromLeft (8);
+    g.setColour (Colours::displayText);
+    g.setFont (monoFont (14.0f));
+    g.drawFittedText (presetName + (dirty ? " *" : ""), d, juce::Justification::centredRight, 1, 0.8f);
+}
+
+void VOCRackView::updatePresetDisplay()
+{
+    auto& pm = proc.getPresetManager();
+    auto cat = pm.getCurrentCategory();
+    if (cat == "ALTERNATIVE") cat = "ALT";
+    presetDisplay.set (cat, pm.getCurrentName(), proc.isPresetChangePending() ? false : pm.isModified());
+}
+
+void VOCRackView::showPresetMenu()
+{
+    auto& pm = proc.getPresetManager();
+    pm.rescan();
+    const auto& list = pm.getPresets();
+    const int cur = pm.getCurrentIndex();
+
+    juce::PopupMenu menu, favs;
+    for (int i = 0; i < list.size(); ++i)
+        if (list[i].favorite)
+            favs.addItem (i + 1, list[i].name + "  (" + list[i].category + ")", true, i == cur);
+    if (favs.getNumItems() > 0)
+    {
+        menu.addSubMenu ("FAVORITES", favs);
+        menu.addSeparator();
+    }
+    for (const auto& cat : pm.getCategories())
+    {
+        juce::PopupMenu sub;
+        for (int i = 0; i < list.size(); ++i)
+            if (list[i].category == cat)
+                sub.addItem (i + 1, (list[i].favorite ? juce::String (juce::CharPointer_UTF8 ("\xe2\x98\x85 ")) : juce::String()) + list[i].name
+                                    + (list[i].factory ? "" : "  (user)"), true, i == cur);
+        menu.addSubMenu (cat, sub, sub.getNumItems() > 0);
+    }
+    menu.addSeparator();
+    enum { kSave = 10000, kRename, kDelete, kFav, kNewCat, kLock, kFolder };
+    const bool hasCurrent = juce::isPositiveAndBelow (cur, list.size());
+    const bool isUser = hasCurrent && ! list[cur].factory;
+    menu.addItem (kSave, "Save As...");
+    menu.addItem (kRename, "Rename...", isUser);
+    menu.addItem (kDelete, "Delete", isUser);
+    menu.addItem (kFav, hasCurrent && list[cur].favorite ? "Remove from Favorites" : "Add to Favorites", hasCurrent);
+    menu.addItem (kNewCat, "New Category...");
+    menu.addSeparator();
+    menu.addItem (kLock, "Keep KEY on Preset Change", true, proc.isKeyLocked());
+    menu.addItem (kFolder, "Show Preset Folder");
+
+    juce::Component::SafePointer<VOCRackView> safe (this);
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&presetDisplay), [safe, cur] (int r)
+    {
+        if (safe == nullptr || r == 0) return;
+        auto& p = safe->proc;
+        auto& m = p.getPresetManager();
+        if (r > 0 && r < kSave) { p.loadPreset (r - 1); return; }
+        switch (r)
+        {
+            case kSave:   safe->showSaveDialog(); break;
+            case kRename: safe->showRenameDialog (cur); break;
+            case kDelete: safe->confirmDelete (cur); break;
+            case kFav:    m.toggleFavorite (cur); break;
+            case kNewCat: safe->showNewCategoryDialog(); break;
+            case kLock:
+            {
+                auto st = p.getMindSettings();
+                st.locks ^= (1u << voc::presets::LockKey);
+                p.setMindSettings (st);
+                break;
+            }
+            case kFolder:
+                m.getRootFolder().createDirectory();
+                m.getRootFolder().startAsProcess();
+                break;
+            default: break;
+        }
+        safe->updatePresetDisplay();
+    });
+}
+
+void VOCRackView::showSaveDialog()
+{
+    auto& pm = proc.getPresetManager();
+    pm.rescan();
+    const auto curCat = pm.getCurrentCategory();
+    const bool factoryOrMind = ! juce::isPositiveAndBelow (pm.getCurrentIndex(), pm.getPresets().size())
+                               || pm.getPresets()[pm.getCurrentIndex()].factory;
+
+    dialog = std::make_unique<juce::AlertWindow> ("SAVE PRESET", "Name and category for the current sound.", juce::MessageBoxIconType::NoIcon);
+    dialog->setLookAndFeel (&lnf);
+    dialog->addTextEditor ("name", factoryOrMind && curCat != voc::presets::PresetManager::kMindCategory ? juce::String() : pm.getCurrentName(), "NAME");
+    auto cats = pm.getCategories();
+    dialog->addComboBox ("category", cats, "CATEGORY");
+    if (auto* box = dialog->getComboBoxComponent ("category"))
+        box->setSelectedItemIndex (juce::jmax (0, cats.indexOf (curCat)), juce::dontSendNotification);
+    dialog->addTextEditor ("newCategory", {}, "OR NEW CATEGORY");
+    dialog->addButton ("SAVE", 1, juce::KeyPress (juce::KeyPress::returnKey));
+    dialog->addButton ("CANCEL", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+
+    juce::Component::SafePointer<VOCRackView> safe (this);
+    dialog->enterModalState (true, juce::ModalCallbackFunction::create ([safe] (int result)
+    {
+        if (safe == nullptr || safe->dialog == nullptr) return;
+        if (result == 1)
+        {
+            const auto name = safe->dialog->getTextEditorContents ("name").trim();
+            auto category = safe->dialog->getTextEditorContents ("newCategory").trim().toUpperCase();
+            if (category.isEmpty())
+                if (auto* box = safe->dialog->getComboBoxComponent ("category")) category = box->getText();
+            auto& m = safe->proc.getPresetManager();
+            const bool isFactoryCat = voc::presets::PresetManager::factoryCategories().contains (category);
+            const auto existing = m.indexOf (category, voc::presets::PresetManager::sanitiseName (name));
+            if (name.isNotEmpty() && (existing < 0 || ! m.getPresets()[existing].factory))
+            {
+                if (! m.save (name, category))
+                    juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "SAVE PRESET",
+                                                            "Could not save the preset. Check the preset folder permissions.");
+            }
+            else if (name.isNotEmpty())
+                juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "SAVE PRESET",
+                                                        "A factory preset already uses this name" + juce::String (isFactoryCat ? " in " + category : "") + ". Choose another name.");
+        }
+        safe->dialog.reset();
+        safe->updatePresetDisplay();
+    }), false);
+}
+
+void VOCRackView::showRenameDialog (int index)
+{
+    auto& pm = proc.getPresetManager();
+    if (! juce::isPositiveAndBelow (index, pm.getPresets().size())) return;
+    dialog = std::make_unique<juce::AlertWindow> ("RENAME PRESET", juce::String(), juce::MessageBoxIconType::NoIcon);
+    dialog->setLookAndFeel (&lnf);
+    dialog->addTextEditor ("name", pm.getPresets()[index].name, "NAME");
+    dialog->addButton ("RENAME", 1, juce::KeyPress (juce::KeyPress::returnKey));
+    dialog->addButton ("CANCEL", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+    juce::Component::SafePointer<VOCRackView> safe (this);
+    dialog->enterModalState (true, juce::ModalCallbackFunction::create ([safe, index] (int result)
+    {
+        if (safe == nullptr || safe->dialog == nullptr) return;
+        if (result == 1 && ! safe->proc.getPresetManager().rename (index, safe->dialog->getTextEditorContents ("name")))
+            juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "RENAME PRESET",
+                                                    "Could not rename: the name is empty or already used.");
+        safe->dialog.reset();
+        safe->updatePresetDisplay();
+    }), false);
+}
+
+void VOCRackView::confirmDelete (int index)
+{
+    auto& pm = proc.getPresetManager();
+    if (! juce::isPositiveAndBelow (index, pm.getPresets().size())) return;
+    dialog = std::make_unique<juce::AlertWindow> ("DELETE PRESET",
+        "Delete \"" + pm.getPresets()[index].name + "\"? The file goes to the Trash.", juce::MessageBoxIconType::NoIcon);
+    dialog->setLookAndFeel (&lnf);
+    dialog->addButton ("DELETE", 1);
+    dialog->addButton ("CANCEL", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+    juce::Component::SafePointer<VOCRackView> safe (this);
+    dialog->enterModalState (true, juce::ModalCallbackFunction::create ([safe, index] (int result)
+    {
+        if (safe == nullptr) return;
+        if (result == 1) safe->proc.getPresetManager().remove (index);
+        safe->dialog.reset();
+        safe->updatePresetDisplay();
+    }), false);
+}
+
+void VOCRackView::showNewCategoryDialog()
+{
+    dialog = std::make_unique<juce::AlertWindow> ("NEW CATEGORY", "Create a folder for your presets.", juce::MessageBoxIconType::NoIcon);
+    dialog->setLookAndFeel (&lnf);
+    dialog->addTextEditor ("name", {}, "NAME");
+    dialog->addButton ("CREATE", 1, juce::KeyPress (juce::KeyPress::returnKey));
+    dialog->addButton ("CANCEL", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+    juce::Component::SafePointer<VOCRackView> safe (this);
+    dialog->enterModalState (true, juce::ModalCallbackFunction::create ([safe] (int result)
+    {
+        if (safe == nullptr || safe->dialog == nullptr) return;
+        if (result == 1) safe->proc.getPresetManager().createCategory (safe->dialog->getTextEditorContents ("name").toUpperCase());
+        safe->dialog.reset();
+    }), false);
 }
 
 //==============================================================================

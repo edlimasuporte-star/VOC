@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOCPreset name="Sparkle Doubles" category="POP" version="1">
+  <PARAM id="retune" value="10"/>
+  <PARAM id="harmony" value="35"/>
+  <PARAM id="tone" value="25"/>
+  <PARAM id="v1On" value="1"/>
+  <PARAM id="v1Interval" value="2"/>
+  <PARAM id="v1Level" value="-7"/>
+  <PARAM id="v1Pan" value="-60"/>
+  <PARAM id="v2On" value="1"/>
+  <PARAM id="v2Interval" value="-2"/>
+  <PARAM id="v2Level" value="-9"/>
+  <PARAM id="v2Pan" value="60"/>
+  <PARAM id="v3On" value="0"/>
+  <PARAM id="v4On" value="0"/>
+  <PARAM id="chorusOn" value="1"/>
+  <PARAM id="chorusMode" value="2"/>
+  <PARAM id="chorusMix" value="40"/>
+  <PARAM id="delayOn" value="1"/>
+  <PARAM id="delaySync" value="1"/>
+  <PARAM id="delayDivision" value="5"/>
+  <PARAM id="delayMix" value="15"/>
+  <PARAM id="delayFeedback" value="30"/>
+  <PARAM id="delayPingPong" value="1"/>
+  <PARAM id="delayHighCut" value="7000"/>
+  <PARAM id="delayLowCut" value="200"/>
+</VOCPreset>

@@ -11,6 +11,21 @@
     Painel "Vintage Rack" (Opcao A). Todo o layout e feito em coordenadas de
     projeto 960 x 560 e escalado (75% a 200%) por transformacao: vetorial e HiDPI.
 */
+/** Visor de presets (categoria + nome). Clique abre o navegador. */
+class PresetDisplay final : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    PresetDisplay() { setMouseCursor (juce::MouseCursor::PointingHandCursor); }
+    void set (const juce::String& cat, const juce::String& name, bool modified);
+    void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override { if (onClick) onClick(); }
+    std::function<void()> onClick;
+
+private:
+    juce::String category { "INIT" }, presetName { "Default" };
+    bool dirty = false;
+};
+
 class VOCRackView final : public juce::Component
 {
 public:
@@ -33,6 +48,12 @@ private:
     void renderBackground (juce::Graphics&);
     void setDrawerOpen (bool open, int page = -1);
     void setAnimation (bool on);
+    void showPresetMenu();
+    void showSaveDialog();
+    void confirmDelete (int index);
+    void showRenameDialog (int index);
+    void showNewCategoryDialog();
+    void updatePresetDisplay();
 
     VOCAudioProcessor& proc;
     voc::ui::VintageLookAndFeel lnf;
@@ -60,7 +81,9 @@ private:
     std::atomic<float>* keyParam = nullptr;
     std::atomic<float>* scaleParam = nullptr;
     std::atomic<float>* bypassParam = nullptr;
-    juce::String presetCategory { "INIT" }, presetName { "Default" };
+    PresetDisplay presetDisplay;
+    int presetPollCounter = 0;
+    std::unique_ptr<juce::AlertWindow> dialog;
 
     std::unique_ptr<juce::TooltipWindow> tooltips;
 

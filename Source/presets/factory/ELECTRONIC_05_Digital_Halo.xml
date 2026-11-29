@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOCPreset name="Digital Halo" category="ELECTRONIC" version="1">
+  <PARAM id="retune" value="0"/>
+  <PARAM id="harmony" value="70"/>
+  <PARAM id="choirSize" value="3"/>
+  <PARAM id="v1On" value="1"/>
+  <PARAM id="v1Interval" value="2"/>
+  <PARAM id="v1Level" value="-5"/>
+  <PARAM id="v1Pan" value="-50"/>
+  <PARAM id="v2On" value="1"/>
+  <PARAM id="v2Interval" value="4"/>
+  <PARAM id="v2Level" value="-6"/>
+  <PARAM id="v2Pan" value="50"/>
+  <PARAM id="v3On" value="1"/>
+  <PARAM id="v3Interval" value="-3"/>
+  <PARAM id="v3Level" value="-8"/>
+  <PARAM id="v3Pan" value="-80"/>
+  <PARAM id="v4On" value="1"/>
+  <PARAM id="v4Interval" value="7"/>
+  <PARAM id="v4Level" value="-10"/>
+  <PARAM id="v4Pan" value="80"/>
+  <PARAM id="reverbOn" value="1"/>
+  <PARAM id="reverbType" value="2"/>
+  <PARAM id="reverbMix" value="30"/>
+  <PARAM id="reverbDecay" value="3.2"/>
+  <PARAM id="reverbSize" value="75"/>
+  <PARAM id="delayOn" value="1"/>
+  <PARAM id="delaySync" value="1"/>
+  <PARAM id="delayDivision" value="11"/>
+  <PARAM id="delayMix" value="14"/>
+  <PARAM id="delayFeedback" value="30"/>
+  <PARAM id="delayPingPong" value="1"/>
+  <PARAM id="delayHighCut" value="7000"/>
+  <PARAM id="delayLowCut" value="200"/>
+</VOCPreset>

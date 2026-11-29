@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOCPreset name="Low Tide Choir" category="ALTERNATIVE" version="1">
+  <PARAM id="retune" value="35"/>
+  <PARAM id="harmony" value="65"/>
+  <PARAM id="formant" value="-6"/>
+  <PARAM id="choirSize" value="3"/>
+  <PARAM id="v1On" value="1"/>
+  <PARAM id="v1Interval" value="-3"/>
+  <PARAM id="v1Level" value="-5"/>
+  <PARAM id="v1Pan" value="-40"/>
+  <PARAM id="v2On" value="1"/>
+  <PARAM id="v2Interval" value="-5"/>
+  <PARAM id="v2Level" value="-7"/>
+  <PARAM id="v2Pan" value="40"/>
+  <PARAM id="v3On" value="0"/>
+  <PARAM id="v4On" value="0"/>
+  <PARAM id="v1Octave" value="0"/>
+  <PARAM id="v2Octave" value="0"/>
+  <PARAM id="reverbOn" value="1"/>
+  <PARAM id="reverbType" value="2"/>
+  <PARAM id="reverbMix" value="30"/>
+  <PARAM id="reverbDecay" value="3.8"/>
+  <PARAM id="reverbSize" value="75"/>
+</VOCPreset>

@@ -6,6 +6,7 @@ add_executable(VOCTests
     VocoderTests.cpp
     FxModTests.cpp
     EditorTests.cpp
+    PresetTests.cpp
 )
 
 target_compile_features(VOCTests PRIVATE cxx_std_20)

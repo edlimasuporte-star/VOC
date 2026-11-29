@@ -13,6 +13,7 @@ static int snapshot (const juce::File& dir, float scale)
     p.prepareToPlay (48000.0, 256);
     p.getAPVTS().getParameter ("key")->setValueNotifyingHost (p.getAPVTS().getParameter ("key")->convertTo0to1 (1.0f));
     p.getAPVTS().getParameter ("scale")->setValueNotifyingHost (p.getAPVTS().getParameter ("scale")->convertTo0to1 (1.0f));
+    p.applyPresetTree (p.getPresetManager().loadTree (0), 0, false);
     std::unique_ptr<juce::AudioProcessorEditor> base (p.createEditor());
     auto* ed = dynamic_cast<VOCAudioProcessorEditor*> (base.get());
     ed->setSize (juce::roundToInt (960 * scale), juce::roundToInt (560 * scale));
@@ -51,8 +52,8 @@ static int snapshot (const juce::File& dir, float scale)
     };
 
     save ("editor_main.png");
-    const char* pages[] { "pitch", "harmony", "voices", "synth", "vocoder", "mod", "fx", "setup" };
-    for (int pg = 0; pg < 8; ++pg)
+    const char* pages[] { "pitch", "harmony", "voices", "synth", "vocoder", "mod", "fx", "setup", "mind" };
+    for (int pg = 0; pg < 9; ++pg)
     {
         rack.openDrawer (pg);
         for (int i = 0; i < 40; ++i) rack.tick (1.0f / 30.0f);
@@ -66,6 +67,20 @@ int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI init;
 
+    if (argc >= 2 && juce::String (argv[1]) == "--dump-params")
+    {
+        VOCAudioProcessor p;
+        for (auto* prm : p.getParameters())
+            if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (prm))
+            {
+                const auto& range = r->getNormalisableRange();
+                juce::String extra;
+                if (auto* c = dynamic_cast<juce::AudioParameterChoice*> (r)) extra = c->choices.joinIntoString ("|");
+                std::printf ("%s\t%g..%g\tdef=%g\t%s\t%s\n", r->getParameterID().toRawUTF8(), range.start, range.end,
+                             r->convertFrom0to1 (r->getDefaultValue()), r->getLabel().toRawUTF8(), extra.toRawUTF8());
+            }
+        return 0;
+    }
     if (argc >= 3 && juce::String (argv[1]) == "--snapshot")
         return snapshot (juce::File (juce::String (argv[2])), argc >= 4 ? (float) juce::String (argv[3]).getDoubleValue() : 1.0f);
 

@@ -6,8 +6,17 @@ class VOCAudioProcessor;
 
 namespace voc::ui
 {
+/** Pagina da gaveta. */
+class DrawerPage : public juce::Component
+{
+public:
+    /** Ajusta a altura conforme a largura disponivel. */
+    virtual void layoutForWidth (int width) = 0;
+    virtual void collectLearnables (juce::Array<Learnable*>&) const {}
+};
+
 /** Pagina de parametros: secoes com celulas (knob / menu / botao) em fluxo. */
-class ParamPage final : public juce::Component
+class ParamPage final : public DrawerPage
 {
 public:
     struct Item
@@ -24,9 +33,8 @@ public:
 
     ParamPage (VOCAudioProcessor&, std::vector<Section>);
     void paint (juce::Graphics&) override;
-    /** Ajusta a altura conforme a largura disponivel. */
-    void layoutForWidth (int width);
-    void collectLearnables (juce::Array<Learnable*>&) const;
+    void layoutForWidth (int width) override;
+    void collectLearnables (juce::Array<Learnable*>&) const override;
 
     static constexpr int kCellW = 78, kCellH = 84, kHeaderH = 24, kPad = 8, kGap = 10;
 
@@ -51,7 +59,7 @@ private:
 class EditDrawer final : public juce::Component
 {
 public:
-    enum Page { Pitch, Harmony, Voices, Synth, Vocoder, Mod, Fx, Setup, NumPages };
+    enum Page { Pitch, Harmony, Voices, Synth, Vocoder, Mod, Fx, Setup, Mind, NumPages };
 
     EditDrawer (VOCAudioProcessor&);
     void setAnimationState (bool on);
@@ -64,12 +72,13 @@ public:
 
     std::function<void()> onClose;
     std::function<void (bool)> onAnimationChanged;
+    std::function<void()> onSaveRequested;   // "SAVE THIS" da aba MIND
 
 private:
     juce::OwnedArray<juce::TextButton> tabs;
     juce::TextButton closeButton { "CLOSE" };
     juce::Viewport view;
-    juce::OwnedArray<ParamPage> pages;
+    juce::OwnedArray<DrawerPage> pages;
     juce::TextButton* animationButton = nullptr;   // pertence a pagina SETUP
     int page = 0;
 };

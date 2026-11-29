@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOCPreset name="Linen Thirds" category="INDIE" version="1">
+  <PARAM id="retune" value="90"/>
+  <PARAM id="humanize" value="50"/>
+  <PARAM id="harmony" value="50"/>
+  <PARAM id="v1On" value="1"/>
+  <PARAM id="v1Interval" value="2"/>
+  <PARAM id="v1Level" value="-6"/>
+  <PARAM id="v1Pan" value="-40"/>
+  <PARAM id="v2On" value="1"/>
+  <PARAM id="v2Interval" value="-2"/>
+  <PARAM id="v2Level" value="-8"/>
+  <PARAM id="v2Pan" value="40"/>
+  <PARAM id="v3On" value="0"/>
+  <PARAM id="v4On" value="0"/>
+  <PARAM id="chorusOn" value="1"/>
+  <PARAM id="chorusMode" value="0"/>
+  <PARAM id="chorusMix" value="35"/>
+  <PARAM id="chorusDepth" value="40"/>
+  <PARAM id="reverbOn" value="1"/>
+  <PARAM id="reverbType" value="1"/>
+  <PARAM id="reverbMix" value="18"/>
+  <PARAM id="reverbDecay" value="1.8"/>
+  <PARAM id="reverbSize" value="50"/>
+</VOCPreset>

@@ -1,5 +1,6 @@
 #include "EditDrawer.h"
 #include "../PluginProcessor.h"
+#include "MindPanel.h"
 
 namespace voc::ui
 {
@@ -390,7 +391,14 @@ EditDrawer::EditDrawer (VOCAudioProcessor& proc)
         pages.add (new ParamPage (proc, std::move (s)));
     }
 
-    static const char* names[] { "PITCH", "HARMONY", "VOICES", "SYNTH", "VOCODER", "MOD", "FX RACK", "SETUP" };
+    // ---------------------------------------------------------------- MIND
+    {
+        auto* m = new MindPanel (proc);
+        m->onSaveRequested = [this] { if (onSaveRequested) onSaveRequested(); };
+        pages.add (m);
+    }
+
+    static const char* names[] { "PITCH", "HARMONY", "VOICES", "SYNTH", "VOCODER", "MOD", "FX RACK", "SETUP", "MIND" };
     for (int i = 0; i < NumPages; ++i)
     {
         auto* t = tabs.add (new juce::TextButton (names[i]));
@@ -447,7 +455,7 @@ void EditDrawer::resized()
 {
     auto area = getLocalBounds().reduced (12, 9);
     auto strip = area.removeFromTop (36);
-    closeButton.setBounds (strip.removeFromRight (78));
+    closeButton.setBounds (strip.removeFromRight (70));
     strip.removeFromRight (8);
     const int tw = strip.getWidth() / NumPages;
     for (auto* t : tabs)

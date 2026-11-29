@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOCPreset name="Arena Lift" category="POP" version="1">
+  <PARAM id="retune" value="12"/>
+  <PARAM id="harmony" value="75"/>
+  <PARAM id="choirSize" value="4"/>
+  <PARAM id="choirSpread" value="85"/>
+  <PARAM id="v1On" value="1"/>
+  <PARAM id="v1Interval" value="2"/>
+  <PARAM id="v1Level" value="-5"/>
+  <PARAM id="v1Pan" value="-40"/>
+  <PARAM id="v2On" value="1"/>
+  <PARAM id="v2Interval" value="4"/>
+  <PARAM id="v2Level" value="-6"/>
+  <PARAM id="v2Pan" value="40"/>
+  <PARAM id="v3On" value="1"/>
+  <PARAM id="v3Interval" value="-3"/>
+  <PARAM id="v3Level" value="-8"/>
+  <PARAM id="v3Pan" value="-75"/>
+  <PARAM id="v4On" value="1"/>
+  <PARAM id="v4Interval" value="7"/>
+  <PARAM id="v4Level" value="-10"/>
+  <PARAM id="v4Pan" value="75"/>
+  <PARAM id="reverbOn" value="1"/>
+  <PARAM id="reverbType" value="2"/>
+  <PARAM id="reverbMix" value="28"/>
+  <PARAM id="reverbDecay" value="3.4"/>
+  <PARAM id="reverbSize" value="75"/>
+  <PARAM id="delayOn" value="1"/>
+  <PARAM id="delaySync" value="1"/>
+  <PARAM id="delayDivision" value="11"/>
+  <PARAM id="delayMix" value="16"/>
+  <PARAM id="delayFeedback" value="30"/>
+  <PARAM id="delayPingPong" value="0"/>
+  <PARAM id="delayHighCut" value="7000"/>
+  <PARAM id="delayLowCut" value="200"/>
+</VOCPreset>

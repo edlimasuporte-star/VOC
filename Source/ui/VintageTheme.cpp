@@ -283,6 +283,15 @@ VintageLookAndFeel::VintageLookAndFeel()
     setColour (juce::Label::textColourId, Colours::ink);
     setColour (juce::TooltipWindow::textColourId, Colours::displayText);
     setColour (juce::ScrollBar::thumbColourId, Colours::ink);
+    setColour (juce::AlertWindow::backgroundColourId, Colours::paper);
+    setColour (juce::AlertWindow::textColourId, Colours::ink);
+    setColour (juce::AlertWindow::outlineColourId, Colours::ink);
+    setColour (juce::TextEditor::backgroundColourId, Colours::display);
+    setColour (juce::TextEditor::textColourId, Colours::displayText);
+    setColour (juce::TextEditor::highlightColourId, Colours::accent.withAlpha (0.5f));
+    setColour (juce::TextEditor::outlineColourId, Colours::ink);
+    setColour (juce::TextEditor::focusedOutlineColourId, Colours::accent);
+    setColour (juce::CaretComponent::caretColourId, Colours::displayText);
 }
 
 juce::Typeface::Ptr VintageLookAndFeel::getTypefaceForFont (const juce::Font& f)

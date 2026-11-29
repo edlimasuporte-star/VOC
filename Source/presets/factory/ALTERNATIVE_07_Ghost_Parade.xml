@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOCPreset name="Ghost Parade" category="ALTERNATIVE" version="1">
+  <PARAM id="retune" value="30"/>
+  <PARAM id="harmonyMode" value="2"/>
+  <PARAM id="harmony" value="75"/>
+  <PARAM id="formant" value="-2"/>
+  <PARAM id="choirSize" value="2"/>
+  <PARAM id="delayOn" value="1"/>
+  <PARAM id="delaySync" value="1"/>
+  <PARAM id="delayDivision" value="4"/>
+  <PARAM id="delayMix" value="22"/>
+  <PARAM id="delayFeedback" value="40"/>
+  <PARAM id="delayPingPong" value="1"/>
+  <PARAM id="delayHighCut" value="7000"/>
+  <PARAM id="delayLowCut" value="200"/>
+  <PARAM id="reverbOn" value="1"/>
+  <PARAM id="reverbType" value="2"/>
+  <PARAM id="reverbMix" value="28"/>
+  <PARAM id="reverbDecay" value="3.0"/>
+  <PARAM id="reverbSize" value="75"/>
+</VOCPreset>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOCPreset name="Circuit Preacher" category="ELECTRONIC" version="1">
+  <PARAM id="retune" value="0"/>
+  <PARAM id="harmony" value="30"/>
+  <PARAM id="v1On" value="1"/>
+  <PARAM id="v1Interval" value="4"/>
+  <PARAM id="v1Level" value="-8"/>
+  <PARAM id="v1Pan" value="0"/>
+  <PARAM id="v2On" value="0"/>
+  <PARAM id="v3On" value="0"/>
+  <PARAM id="v4On" value="0"/>
+  <PARAM id="vocoder" value="60"/>
+  <PARAM id="vocoderStyle" value="3"/>
+  <PARAM id="vocoderBands" value="3"/>
+  <PARAM id="synthNotes" value="1"/>
+  <PARAM id="vocoderAttack" value="4"/>
+  <PARAM id="vocoderRelease" value="40"/>
+  <PARAM id="osc1Wave" value="0"/>
+  <PARAM id="osc1Octave" value="0"/>
+  <PARAM id="unison" value="1"/>
+  <PARAM id="unisonDetune" value="20"/>
+  <PARAM id="subLevel" value="-60"/>
+  <PARAM id="noiseLevel" value="-30"/>
+  <PARAM id="synthTone" value="90"/>
+  <PARAM id="synthAttack" value="5"/>
+  <PARAM id="synthRelease" value="90"/>
+  <PARAM id="portamento" value="0"/>
+  <PARAM id="osc2Wave" value="1"/>
+  <PARAM id="osc2Semi" value="0"/>
+  <PARAM id="osc2Level" value="-8"/>
+  <PARAM id="osc2Octave" value="0"/>
+</VOCPreset>

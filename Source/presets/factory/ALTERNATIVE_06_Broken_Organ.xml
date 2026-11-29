@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOCPreset name="Broken Organ" category="ALTERNATIVE" version="1">
+  <PARAM id="retune" value="25"/>
+  <PARAM id="harmony" value="0"/>
+  <PARAM id="formant" value="-3"/>
+  <PARAM id="vocoder" value="65"/>
+  <PARAM id="vocoderStyle" value="0"/>
+  <PARAM id="vocoderBands" value="2"/>
+  <PARAM id="synthNotes" value="2"/>
+  <PARAM id="vocoderAttack" value="4"/>
+  <PARAM id="vocoderRelease" value="40"/>
+  <PARAM id="osc1Wave" value="1"/>
+  <PARAM id="osc1Octave" value="0"/>
+  <PARAM id="unison" value="1"/>
+  <PARAM id="unisonDetune" value="20"/>
+  <PARAM id="subLevel" value="-60"/>
+  <PARAM id="noiseLevel" value="-30"/>
+  <PARAM id="synthTone" value="90"/>
+  <PARAM id="synthAttack" value="5"/>
+  <PARAM id="synthRelease" value="90"/>
+  <PARAM id="portamento" value="0"/>
+  <PARAM id="osc2Wave" value="1"/>
+  <PARAM id="osc2Semi" value="12"/>
+  <PARAM id="osc2Level" value="-8"/>
+  <PARAM id="osc2Octave" value="0"/>
+  <PARAM id="lfo1Dest" value="6"/>
+  <PARAM id="lfo1Sync" value="1"/>
+  <PARAM id="lfo1Division" value="5"/>
+  <PARAM id="lfo1Amount" value="25"/>
+  <PARAM id="lfo1Shape" value="0"/>
+  <PARAM id="reverbOn" value="1"/>
+  <PARAM id="reverbType" value="0"/>
+  <PARAM id="reverbMix" value="20"/>
+  <PARAM id="reverbDecay" value="1.4"/>
+  <PARAM id="reverbSize" value="35"/>
+</VOCPreset>

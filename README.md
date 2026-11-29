@@ -2,7 +2,7 @@
 
 Sintetizador / ressintetizador vocal em tempo real (VST3, AU, Standalone) para Windows 10/11 e macOS 11+ (Universal: Apple Silicon + Intel).
 
-> **Estado atual: fase 6 de 8**: afinação estilo Auto-Tune (KEY/SCALE, modo MIDI, Key Follow), harmonizador com 4 vozes (6 modos, coro, arpejador), FORMANT, vocoder com carrier synth (4 estilos, incluindo Talk Box por LPC, sidechain, sibilância e ruído), moduladores (2 LFOs, seguidor de envelope, vibrato), FX RACK, modo LIVE/STUDIO (9 ms / 29 ms) e a **interface Vintage Rack definitiva**, com visualizador do capacete, knob KEY, gaveta EDIT e MIDI Learn. Presets de fábrica, gerenciador e botão MIND entram na fase 7.
+> **Estado atual: fase 7 de 8**: afinação estilo Auto-Tune (KEY/SCALE, modo MIDI, Key Follow), harmonizador com 4 vozes, FORMANT, vocoder com carrier synth (incluindo Talk Box), moduladores, FX RACK, modo LIVE/STUDIO (9 ms / 29 ms), interface Vintage Rack com capacete, knob KEY, gaveta EDIT e MIDI Learn, **32 presets de fábrica, gerenciador de presets, Program Change e o botão MIND**. A fase 8 cuida de otimização, instaladores e da versão 1.0.0.
 
 ## Compilar
 
@@ -153,7 +153,7 @@ Layout **Vintage Rack**, 960 × 560, redimensionável de 75% a 200% (canto infer
 | Elemento | O que faz |
 |---|---|
 | Chave alavanca + lâmpada | Liga/desliga o efeito (parâmetro `bypass`, com crossfade). Alavanca para cima e lâmpada acesa = ligado |
-| Barra de presets (‹ › e visor) + **MIND** | Visual pronto; o gerenciador de presets e o MIND entram na fase 7 |
+| Barra de presets (‹ › e visor) + **MIND** | Setas trocam o preset; clique no visor abre o navegador; MIND gera um preset novo (ver abaixo) |
 | Tela do capacete | Viseira mostra a tonalidade. Em silêncio fica apagada, com a tonalidade bem fraca. Ao cantar, acende em âmbar e o capacete sobe de acordo com o nível. Embaixo, a forma de onda é desenhada da esquerda para a direita e depois rola, mostrando ~7 s de histórico |
 | **TUNE / HARMONY / FORMANT / MIX** | Os 4 macros, com escala de 0 a 10 e o número atual em laranja. Arraste para girar; duplo clique volta ao padrão |
 | **KEY** | Seletor de 12 posições. Clique avança uma tonalidade; arrastar ou a roda do mouse giram |
@@ -166,6 +166,47 @@ Layout **Vintage Rack**, 960 × 560, redimensionável de 75% a 200% (canto infer
 - **Desligar a animação** (economia de CPU no palco): EDIT → SETUP → *ANIMATION*. A preferência fica salva no projeto.
 - Fontes: DM Mono e Archivo Black (SIL Open Font License, licenças em `Resources/fonts`).
 - Para revisar a interface sem DAW: `build/tests/VOCTests --snapshot <pasta> [escala]` gera PNGs da tela principal e de cada aba da gaveta.
+
+## Presets (fase 7)
+
+### Presets de fábrica (32)
+
+| POP | ALTERNATIVE | INDIE | ELECTRONIC |
+|---|---|---|---|
+| Glass Choir | Timber Stack ¹ | Folk Ghost | Robot Gospel |
+| Neon Halo | Hollow Cathedral | Porch Light | Chrome Lead |
+| Sugar Stack | Paper Lungs ¹ | Linen Thirds | Laser Saw |
+| Radio Shine | Static Psalm ¹ | Attic Tape | Circuit Preacher |
+| Bright Duet | Low Tide Choir | Slow River | Digital Halo |
+| Satin Fifths | Broken Organ ¹ | Wool Sweater | Bit Pilot |
+| Sparkle Doubles | Ghost Parade ¹ | Campfire Doubles | Hyperdrive Choir |
+| Arena Lift | Velvet Machine | Morning Fog | Night Runner |
+
+¹ Usam MIDI polifônico (harmonia ou notas do synth vindas de uma faixa MIDI; veja "Mandar MIDI para o VOC").
+
+- POP: correção rápida, harmonias em 3ª e 5ª, brilho. ALTERNATIVE: pilhas de vocoder corais, formant baixo. INDIE: correção natural, harmonias folk suaves, doubler e reverb. ELECTRONIC: hard tune (0 ms), supersaw, robô, vocoder de 32/40 bandas.
+- Os presets de fábrica **não mudam a tonalidade**. Os arquivos ficam em `Source/presets/factory` e são gerados por `tools/gen_factory_presets.py`.
+
+### Gerenciador
+
+- **‹ ›** trocam o preset; **clique no visor** abre o navegador: favoritos, categorias, *Save As*, *Rename*, *Delete*, *Add to Favorites*, *New Category*, *Show Preset Folder* e *Keep KEY on Preset Change*. Um `*` depois do nome indica que o som foi alterado.
+- **SAVE**: nome e categoria (uma existente ou uma nova).
+- Arquivos XML (`.vocpreset`) em `~/Documents/THEEDLIMA/VOC/Presets/<Categoria>/` (no Windows: `Documentos\THEEDLIMA\VOC\Presets`). Basta copiar a pasta para fazer backup ou compartilhar. Favoritos ficam em `favorites.xml` na mesma pasta. *Delete* manda o arquivo para a Lixeira.
+- **Troca sem estalo:** fade de 10 ms, troca dos valores no silêncio e fade de volta. As caudas de delay/reverb do preset anterior são limpas.
+- **Program Change (pedal ao vivo):** o número do Program Change escolhe o preset na ordem da lista (0–31 = fábrica, na ordem da tabela acima, coluna por coluna; depois os do usuário). No host, os 32 presets de fábrica também aparecem como programas.
+- **Cadeado da tonalidade** (*Keep KEY on Preset Change*, ligado por padrão): presets e Program Change mantêm KEY/SCALE.
+
+### MIND
+
+O botão **MIND** gera um preset novo por randomização musical, não aleatória: parte de um preset de fábrica do estilo, varia dentro de faixas seguras e mistura com o som atual.
+
+- Configuração em **EDIT → MIND** (ou clique com o botão direito no MIND):
+  - **STYLE:** POP, ALT, INDIE, ELECTRONIC ou SURPRISE.
+  - **INTENSITY:** de uma leve variação do som atual até um preset totalmente novo.
+  - **LOCKS:** KEY, TUNE, HARMONY, FORMANT, MIX, SOUND (vocoder/synth), FX, MOD. Grupos travados nunca mudam.
+  - **KEY DETECT:** ouve os últimos ~8 s da voz e sugere KEY/SCALE (*APPLY KEY*). Com *AUTO KEY* e o cadeado KEY destravado, o MIND já usa a tonalidade detectada.
+  - **HISTORY:** *UNDO/REDO* entre os últimos 16 presets gerados; *SAVE THIS* salva o resultado.
+- Regras de segurança: harmonias só em intervalos consonantes da escala (3ª, 5ª, oitava, 6ª abaixo), modulação nunca em pitch/formant, saída ≤ +1,5 dB, mix ≥ 50%, reverb ≤ 40%, feedback de delay ≤ 60%, drive ≤ 18 dB e limiter sempre ligado. LIVE/STUDIO, bypass, Key Follow, faixa vocal e gate nunca são alterados por presets nem pelo MIND.
 
 ## Uso no Ableton Live (afinação)
 
@@ -186,5 +227,5 @@ Layout **Vintage Rack**, 960 × 560, redimensionável de 75% a 200% (canto infer
 4. ✅ Carrier synth + vocoder + formant + ruído
 5. ✅ Moduladores, efeitos, modo LIVE/STUDIO
 6. ✅ UI Vintage Rack + visualizador do capacete + knob KEY
-7. Presets de fábrica, gerenciador e botão MIND
+7. ✅ Presets de fábrica, gerenciador e botão MIND
 8. Testes, otimização, instaladores e Release v1.0.0

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOCPreset name="Satin Fifths" category="POP" version="1">
+  <PARAM id="retune" value="18"/>
+  <PARAM id="harmony" value="55"/>
+  <PARAM id="humanize" value="20"/>
+  <PARAM id="v1On" value="1"/>
+  <PARAM id="v1Interval" value="4"/>
+  <PARAM id="v1Level" value="-6"/>
+  <PARAM id="v1Pan" value="-45"/>
+  <PARAM id="v2On" value="1"/>
+  <PARAM id="v2Interval" value="7"/>
+  <PARAM id="v2Level" value="-9"/>
+  <PARAM id="v2Pan" value="45"/>
+  <PARAM id="v3On" value="0"/>
+  <PARAM id="v4On" value="0"/>
+  <PARAM id="reverbOn" value="1"/>
+  <PARAM id="reverbType" value="2"/>
+  <PARAM id="reverbMix" value="24"/>
+  <PARAM id="reverbDecay" value="2.8"/>
+  <PARAM id="reverbSize" value="75"/>
+</VOCPreset>
