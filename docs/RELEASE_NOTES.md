@@ -9,6 +9,7 @@ Primeira versão do VOC, sintetizador/ressintetizador vocal em tempo real.
 | `VOC-1.0.0-macOS.pkg` | Instalador macOS (Universal: Apple Silicon + Intel): VST3, Audio Unit e app Standalone |
 | `VOC-1.0.0-Windows-Setup.exe` | Instalador Windows 10/11 (64 bits): VST3 e app Standalone |
 | `VOC-1.0.0-macOS-*.zip`, `VOC-1.0.0-Windows.zip` | Plugins soltos para instalação manual |
+| `VOC_Guia_do_Usuario_PT-BR.pdf`, `VOC_Guia_del_Usuario_ES.pdf`, `VOC_User_Guide_EN.pdf` | Guia do usuário em português, espanhol e inglês |
 
 Builds sem assinatura da Apple: no macOS, abra o `.pkg` com botão direito → *Abrir*.
 
