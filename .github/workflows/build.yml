@@ -9,6 +9,7 @@ on:
 
 env:
   BUILD_TYPE: Release
+  VOC_VERSION: 1.0.0
   PLUGINVAL_VERSION: v1.0.4
   APPLE_DEVELOPER_ID: ${{ secrets.APPLE_DEVELOPER_ID }}
 
@@ -28,10 +29,10 @@ jobs:
             pluginval_zip: pluginval_Windows.zip
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Cache JUCE
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: build/_deps
           key: deps-${{ runner.os }}-${{ hashFiles('CMakeLists.txt') }}
@@ -115,20 +116,34 @@ jobs:
           sleep 3
           auval -strict -v aumf Voc1 Thed
 
-      - name: Package
+      - name: Package (zip + installers)
         shell: bash
+        env:
+          APPLE_INSTALLER_ID: ${{ secrets.APPLE_INSTALLER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
         run: |
           ART="${{ steps.art.outputs.dir }}"
           mkdir -p dist
           if [ "$RUNNER_OS" == "Windows" ]; then
-            7z a dist/VOC-Windows.zip "./$ART/VST3/VOC.vst3" "./$ART/Standalone/VOC.exe"
+            7z a "dist/VOC-$VOC_VERSION-Windows.zip" "./$ART/VST3/VOC.vst3" "./$ART/Standalone/VOC.exe" ./installer/common/license.txt
+            ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+            if [ ! -f "$ISCC" ]; then choco install innosetup -y --no-progress; fi
+            "$ISCC" //DAppVersion=$VOC_VERSION "//DArtDir=$(cygpath -w "$PWD/$ART")" "//DOutDir=$(cygpath -w "$PWD/dist")" installer/windows/VOC.iss
           else
-            ditto -c -k --keepParent "$ART/VST3/VOC.vst3" dist/VOC-macOS-VST3.zip
-            ditto -c -k --keepParent "$ART/AU/VOC.component" dist/VOC-macOS-AU.zip
-            ditto -c -k --keepParent "$ART/Standalone/VOC.app" dist/VOC-macOS-Standalone.zip
+            ditto -c -k --keepParent "$ART/VST3/VOC.vst3" "dist/VOC-$VOC_VERSION-macOS-VST3.zip"
+            ditto -c -k --keepParent "$ART/AU/VOC.component" "dist/VOC-$VOC_VERSION-macOS-AU.zip"
+            ditto -c -k --keepParent "$ART/Standalone/VOC.app" "dist/VOC-$VOC_VERSION-macOS-Standalone.zip"
+            PKG=$(installer/macos/build_pkg.sh "$ART" dist "$VOC_VERSION" "$APPLE_INSTALLER_ID" | tail -1)
+            if [ -n "$APPLE_INSTALLER_ID" ] && [ -n "$APPLE_ID" ]; then
+              xcrun notarytool submit "$PKG" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
+              xcrun stapler staple "$PKG"
+            fi
           fi
+          ls -l dist
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: VOC-${{ runner.os }}
           path: dist/*
@@ -140,9 +155,14 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
-      - uses: softprops/action-gh-release@v2
+      - uses: actions/checkout@v7
         with:
+          path: src
+      - uses: softprops/action-gh-release@v3
+        with:
+          name: VOC ${{ github.ref_name }}
+          body_path: src/docs/RELEASE_NOTES.md
           files: dist/**/*

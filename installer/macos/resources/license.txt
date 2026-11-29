@@ -1,0 +1,21 @@
+VOC - Vocal Resynthesizer
+Copyright (c) 2026 THEEDLIMA. All rights reserved.
+
+By installing VOC you agree to use it according to the terms provided by THEEDLIMA.
+
+THIRD-PARTY SOFTWARE AND ASSETS
+
+JUCE
+  VOC is built with the JUCE framework (https://juce.com), used under the JUCE licence terms.
+
+VST3
+  VST is a registered trademark of Steinberg Media Technologies GmbH.
+  The VST3 SDK is licensed under the MIT licence (https://github.com/steinbergmedia/vst3sdk).
+
+Audio Unit
+  Audio Units is a trademark of Apple Inc.
+
+Fonts
+  DM Mono - Copyright 2020 The DM Mono Project Authors.
+  Archivo Black - Copyright 2017 The Archivo Black Project Authors.
+  Both licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).

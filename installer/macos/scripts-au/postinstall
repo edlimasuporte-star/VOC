@@ -1,0 +1,4 @@
+#!/bin/sh
+# Faz o macOS reler a lista de Audio Units (o VOC aparece no Logic/Ableton sem reiniciar)
+killall -9 AudioComponentRegistrar 2>/dev/null || true
+exit 0

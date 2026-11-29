@@ -787,6 +787,12 @@ void VOCAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
 {
     juce::ScopedNoDenormals noDenormals;
 
+    if (! prepared)   // host chamou sem prepareToPlay: silencio em vez de crash
+    {
+        buffer.clear();
+        return;
+    }
+
     const int numSamples = buffer.getNumSamples();
     const int mainInputs = juce::jlimit (1, 2, getChannelCountOfBus (true, 0));
     const int scOffset = mainInputs;

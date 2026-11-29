@@ -90,8 +90,14 @@ private:
     int numBandsCfg = 0;
     float bandSpacing = 1.1f; // razao de frequencia entre bandas
     std::array<float, kMaxBands> centre {}, bandGain {};
-    std::array<Biquad, kMaxBands> modF1 {}, modF2 {}, carF1[2] {}, carF2[2] {};
-    std::array<float, kMaxBands> modEnv {}, carEnv[2] {};
+    // Filtros das bandas em arrays continuos (SoA): todas as bandas sao processadas
+    // juntas a cada amostra, o que permite ao compilador usar SIMD (NEON/SSE).
+    // As 6 cascatas (voz x2, carrier L x2, carrier R x2) tem os mesmos coeficientes.
+    struct BandCoeffs { alignas (16) float b0[kMaxBands] {}, b1[kMaxBands] {}, b2[kMaxBands] {}, a1[kMaxBands] {}, a2[kMaxBands] {}; };
+    struct BandState  { alignas (16) float z1[kMaxBands] {}, z2[kMaxBands] {}; };
+    BandCoeffs bandCoeffs;
+    BandState modS1, modS2, carS1[2], carS2[2];
+    alignas (16) std::array<float, kMaxBands> modEnv {}, carEnv[2] {};
     std::array<int, kMaxBands> smoothHalfWidth {};
     float lastEmphasis = -1.0f;
 

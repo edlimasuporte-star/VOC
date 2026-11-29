@@ -42,12 +42,13 @@ public:
                  bool stereoSource, bool applyGate) noexcept;
 
 private:
-    struct Grain { double a; int64_t s; float radius, invRadius, formant; bool active; };
+    struct Grain { double a; int64_t s; float radius, invRadius, formant; };
 
     void spawn (const PsolaAnalyzer& an, int64_t u, float period) noexcept;
 
     double sr = 48000.0;
-    Grain grains[kMaxGrains] {};
+    Grain grains[kMaxGrains] {};   // grains[0..numGrains) = ativos (lista compacta)
+    int numGrains = 0;
     double nextSynth = 0.0;
     bool needsResync = true;
 

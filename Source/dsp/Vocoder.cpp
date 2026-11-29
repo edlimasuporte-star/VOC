@@ -97,12 +97,11 @@ void Vocoder::prepare (double sampleRate)
 
 void Vocoder::reset() noexcept
 {
-    for (int b = 0; b < kMaxBands; ++b)
-    {
-        modF1[(size_t) b].reset(); modF2[(size_t) b].reset();
-        for (int ch = 0; ch < 2; ++ch) { carF1[ch][(size_t) b].reset(); carF2[ch][(size_t) b].reset(); carEnv[ch][(size_t) b] = 0.0f; }
-        modEnv[(size_t) b] = 0.0f;
-    }
+    for (auto* st : { &modS1, &modS2, &carS1[0], &carS1[1], &carS2[0], &carS2[1] })
+        *st = BandState {};
+    modEnv.fill (0.0f);
+    carEnv[0].fill (0.0f);
+    carEnv[1].fill (0.0f);
     std::fill (history.begin(), history.end(), 0.0f);
     histPos = -1;
     hopCounter = 0;
@@ -130,19 +129,17 @@ void Vocoder::configureBands (Style st, int bands) noexcept
     {
         const float fc = fmin * std::pow (bandSpacing, (float) b);
         centre[(size_t) b] = fc;
-        modF1[(size_t) b].setBandPass (sr, fc, q);
-        modF2[(size_t) b] = modF1[(size_t) b];
-        for (int ch = 0; ch < 2; ++ch)
-        {
-            carF1[ch][(size_t) b] = modF1[(size_t) b];
-            carF2[ch][(size_t) b] = modF1[(size_t) b];
-        }
+        Biquad bp;
+        bp.setBandPass (sr, fc, q);
+        bandCoeffs.b0[b] = bp.b0; bandCoeffs.b1[b] = bp.b1; bandCoeffs.b2[b] = bp.b2;
+        bandCoeffs.a1[b] = bp.a1; bandCoeffs.a2[b] = bp.a2;
     }
-    for (int b = 0; b < kMaxBands; ++b)
+    for (int b = numBandsCfg; b < kMaxBands; ++b)
     {
-        modF1[(size_t) b].reset(); modF2[(size_t) b].reset();
-        for (int ch = 0; ch < 2; ++ch) { carF1[ch][(size_t) b].reset(); carF2[ch][(size_t) b].reset(); }
+        bandCoeffs.b0[b] = bandCoeffs.b1[b] = bandCoeffs.b2[b] = bandCoeffs.a1[b] = bandCoeffs.a2[b] = 0.0f;
     }
+    for (auto* st : { &modS1, &modS2, &carS1[0], &carS1[1], &carS2[0], &carS2[1] })
+        *st = BandState {};
     lastEmphasis = -1.0f;
 }
 
@@ -238,45 +235,82 @@ void Vocoder::processBands (const float* mod, const float* carL, const float* ca
         srcGain[b] = g * bandGain[(size_t) b];
     }
 
+    // processa sempre um multiplo de 4 bandas (as extras tem coeficientes zero e saem em silencio)
+    const int NV = (N + 3) & ~3;
+    const float* __restrict b0 = bandCoeffs.b0;
+    const float* __restrict b1 = bandCoeffs.b1;
+    const float* __restrict b2 = bandCoeffs.b2;
+    const float* __restrict a1 = bandCoeffs.a1;
+    const float* __restrict a2 = bandCoeffs.a2;
+    float* __restrict menv = modEnv.data();
+
     for (int i = 0; i < n; ++i)
     {
-        const float m = mod[i];
-        for (int b = 0; b < N; ++b)
+        // 1) analise da voz: 2 secoes em cascata + seguidor de envelope (vetorizado nas bandas)
         {
-            const float y = modF2[(size_t) b].process (modF1[(size_t) b].process (m));
-            modEnv[(size_t) b] = follow (modEnv[(size_t) b], std::abs (y), att, rel);
+            const float m = mod[i];
+            float* __restrict z1a = modS1.z1; float* __restrict z2a = modS1.z2;
+            float* __restrict z1b = modS2.z1; float* __restrict z2b = modS2.z2;
+            for (int b = 0; b < NV; ++b)
+            {
+                const float y1 = b0[b] * m + z1a[b];
+                z1a[b] = b1[b] * m - a1[b] * y1 + z2a[b];
+                z2a[b] = b2[b] * m - a2[b] * y1;
+                const float y2 = b0[b] * y1 + z1b[b];
+                z1b[b] = b1[b] * y1 - a1[b] * y2 + z2b[b];
+                z2b[b] = b2[b] * y1 - a2[b] * y2;
+                const float ay = std::abs (y2), e = menv[b];
+                menv[b] = e + (ay - e) * (ay > e ? att : rel);
+            }
         }
 
-        float env[kMaxBands];
+        // 2) suavizacao entre bandas (+-f0/2) e mapeamento do formant
+        alignas (16) float env[kMaxBands];
         for (int b = 0; b < N; ++b)
         {
             const int hw = smoothHalfWidth[(size_t) b];
-            float e = modEnv[(size_t) b];
+            float e = menv[b];
             for (int k = 1; k <= hw; ++k)
             {
-                if (b - k >= 0) e = std::max (e, modEnv[(size_t) (b - k)]);
-                if (b + k < N)  e = std::max (e, modEnv[(size_t) (b + k)]);
+                if (b - k >= 0) e = std::max (e, menv[b - k]);
+                if (b + k < N)  e = std::max (e, menv[b + k]);
             }
             env[b] = e;
         }
-
-        float l = 0.0f, r = 0.0f;
-        const float cl = carL[i], cr = carR[i];
+        alignas (16) float me[kMaxBands];
         for (int b = 0; b < N; ++b)
         {
             const int j = srcIdx[b];
-            const float me = (env[j] + (env[j + 1] - env[j]) * srcFrac[b]) * srcGain[b];
-
-            const float yl = carF2[0][(size_t) b].process (carF1[0][(size_t) b].process (cl));
-            const float yr = carF2[1][(size_t) b].process (carF1[1][(size_t) b].process (cr));
-            float& el = carEnv[0][(size_t) b];
-            float& er = carEnv[1][(size_t) b];
-            // mesmo detector da voz: a razao voz/carrier nao depende do "crest factor" da banda
-            el = follow (el, std::abs (yl), att, rel);
-            er = follow (er, std::abs (yr), att, rel);
-            l += yl * me / (el + 1.0e-4f);
-            r += yr * me / (er + 1.0e-4f);
+            me[b] = (env[j] + (env[j + 1] - env[j]) * srcFrac[b]) * srcGain[b];
         }
+        for (int b = N; b < NV; ++b) me[b] = 0.0f;
+
+        // 3) carrier L/R: 2 secoes + seguidor (mesmo detector da voz) e ganho da banda
+        alignas (16) float contrib[2][kMaxBands];
+        for (int ch = 0; ch < 2; ++ch)
+        {
+            const float c = (ch == 0 ? carL : carR)[i];
+            float* __restrict z1a = carS1[ch].z1; float* __restrict z2a = carS1[ch].z2;
+            float* __restrict z1b = carS2[ch].z1; float* __restrict z2b = carS2[ch].z2;
+            float* __restrict cenv = carEnv[ch].data();
+            float* __restrict out = contrib[ch];
+            for (int b = 0; b < NV; ++b)
+            {
+                const float y1 = b0[b] * c + z1a[b];
+                z1a[b] = b1[b] * c - a1[b] * y1 + z2a[b];
+                z2a[b] = b2[b] * c - a2[b] * y1;
+                const float y2 = b0[b] * y1 + z1b[b];
+                z1b[b] = b1[b] * y1 - a1[b] * y2 + z2b[b];
+                z2b[b] = b2[b] * y1 - a2[b] * y2;
+                // mesmo detector da voz: a razao voz/carrier nao depende do "crest factor" da banda
+                const float ay = std::abs (y2), e = cenv[b];
+                const float ne = e + (ay - e) * (ay > e ? att : rel);
+                cenv[b] = ne;
+                out[b] = y2 * me[b] / (ne + 1.0e-4f);
+            }
+        }
+        float l = 0.0f, r = 0.0f;
+        for (int b = 0; b < N; ++b) { l += contrib[0][b]; r += contrib[1][b]; }
         outL[i] = l;
         outR[i] = r;
     }

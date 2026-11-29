@@ -67,6 +67,39 @@ int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI init;
 
+    if (argc >= 2 && juce::String (argv[1]) == "--bench")
+    {
+        // pior caso (tudo ligado), 48 kHz / 128 amostras: para perfilar com "sample"/Instruments
+        const double seconds = argc >= 3 ? juce::String (argv[2]).getDoubleValue() : 10.0;
+        const int mode = argc >= 4 ? juce::String (argv[3]).getIntValue() : 0;
+        VOCAudioProcessor p;
+        auto set = [&p] (const char* id, float v) { auto* q = p.getAPVTS().getParameter (id); q->setValueNotifyingHost (q->convertTo0to1 (v)); };
+        set ("liveMode", (float) mode);
+        set ("harmony", 80); set ("v3On", 1); set ("v4On", 1); set ("choirSize", 4);
+        set ("vocoder", 60); set ("vocoderBands", 4); set ("synthNotes", 3); set ("osc1Wave", 5); set ("osc2Wave", 5);
+        for (auto* id : { "chorusOn", "driveOn", "filterOn", "delayOn", "reverbOn" }) set (id, 1);
+        set ("reverbType", 2); set ("lfo1Dest", 3); set ("lfo1Amount", 30); set ("vibratoDepth", 20);
+        p.setPlayConfigDetails (2, 2, 48000.0, 128);
+        p.prepareToPlay (48000.0, 128);
+        juce::AudioBuffer<float> buf (2, 128);
+        juce::MidiBuffer midi;
+        double phase = 0.0;
+        const int blocks = (int) (seconds * 48000.0 / 128.0);
+        const auto t0 = juce::Time::getMillisecondCounterHiRes();
+        for (int b = 0; b < blocks; ++b)
+        {
+            for (int i = 0; i < 128; ++i)
+            {
+                phase += 2.0 * juce::MathConstants<double>::pi * 220.0 / 48000.0;
+                const float s = 0.3f * (float) (std::sin (phase) + 0.4 * std::sin (2.0 * phase));
+                buf.setSample (0, i, s); buf.setSample (1, i, s);
+            }
+            p.processBlock (buf, midi);
+        }
+        const double ms = juce::Time::getMillisecondCounterHiRes() - t0;
+        std::printf ("bench: %.2f %% of one core (mode %d)\n", 100.0 * ms / (seconds * 1000.0), mode);
+        return 0;
+    }
     if (argc >= 2 && juce::String (argv[1]) == "--dump-params")
     {
         VOCAudioProcessor p;

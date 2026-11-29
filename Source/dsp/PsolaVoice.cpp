@@ -37,7 +37,7 @@ void PsolaVoice::prepare (double sampleRate) noexcept
 
 void PsolaVoice::reset() noexcept
 {
-    for (auto& g : grains) g.active = false;
+    numGrains = 0;
     needsResync = true;
     ratio = targetRatio; formant = targetFormant; delay = targetDelay;
     gainL = gainR = 0.0f;
@@ -63,12 +63,8 @@ void PsolaVoice::spawn (const PsolaAnalyzer& an, int64_t u, float period) noexce
         radiusOut = std::min (radiusOut, (float) (m->pos - an.oldestReadable()) / formant);
         radiusOut = std::max (radiusOut, 2.0f);
 
-        for (auto& g : grains)
-            if (! g.active)
-            {
-                g = { (double) m->pos, s, radiusOut, 1.0f / radiusOut, formant, true };
-                break;
-            }
+        if (numGrains < kMaxGrains)
+            grains[numGrains++] = { (double) m->pos, s, radiusOut, 1.0f / radiusOut, formant };
         // Espacamento de sintese pelo periodo atual do detector (mais novo que o da marca):
         // com a latencia do STUDIO ele ja descreve o trecho que esta saindo.
         synthPeriod = period / ratio;
@@ -91,7 +87,7 @@ void PsolaVoice::render (const PsolaAnalyzer& an, float* outL, float* outR, int 
 
     if (needsResync)
     {
-        for (auto& g : grains) g.active = false;
+        numGrains = 0;
         nextSynth = (double) (t0 - latency);
         ratio = targetRatio; formant = targetFormant; delay = targetDelay;
         needsResync = false;
@@ -115,11 +111,12 @@ void PsolaVoice::render (const PsolaAnalyzer& an, float* outL, float* outR, int 
             spawn (an, u, period);
 
         float l = 0.0f, r = 0.0f;
-        for (auto& g : grains)
+        for (int k = 0; k < numGrains;)
         {
-            if (! g.active) continue;
+            const auto& g = grains[k];
             const float x = (float) (u - g.s);
-            if (x >= g.radius) { g.active = false; continue; }
+            if (x >= g.radius) { grains[k] = grains[--numGrains]; continue; }  // terminou: remove
+            ++k;
             if (x <= -g.radius) continue;
             // Grains mais curtos (formant acima) se sobrepoem menos: compensa o nivel
             const float w = hann (std::abs (x) * g.invRadius) * std::clamp (g.formant, 0.5f, 2.0f);

@@ -2,7 +2,20 @@
 
 Sintetizador / ressintetizador vocal em tempo real (VST3, AU, Standalone) para Windows 10/11 e macOS 11+ (Universal: Apple Silicon + Intel).
 
-> **Estado atual: fase 7 de 8**: afinação estilo Auto-Tune (KEY/SCALE, modo MIDI, Key Follow), harmonizador com 4 vozes, FORMANT, vocoder com carrier synth (incluindo Talk Box), moduladores, FX RACK, modo LIVE/STUDIO (9 ms / 29 ms), interface Vintage Rack com capacete, knob KEY, gaveta EDIT e MIDI Learn, **32 presets de fábrica, gerenciador de presets, Program Change e o botão MIND**. A fase 8 cuida de otimização, instaladores e da versão 1.0.0.
+> **Versão 1.0.0.** Afinação estilo Auto-Tune (KEY/SCALE, modo MIDI, Key Follow), harmonizador com 4 vozes, FORMANT, vocoder com carrier synth (incluindo Talk Box), moduladores, FX RACK, modo LIVE/STUDIO (9 ms / 29 ms), interface Vintage Rack com capacete e knob KEY, MIDI Learn, 32 presets de fábrica, gerenciador de presets, Program Change e o botão MIND.
+
+## Instalação
+
+Baixe os instaladores na página de [Releases](https://github.com/edlimasuporte-star/VOC/releases):
+
+- **macOS:** `VOC-1.0.0-macOS.pkg`. Instala o VST3 em `/Library/Audio/Plug-Ins/VST3`, o AU em `/Library/Audio/Plug-Ins/Components` e o app em `/Applications` (em *Personalizar* dá para escolher os componentes).
+- **Windows:** `VOC-1.0.0-Windows-Setup.exe`. Instala o VST3 em `C:\Program Files\Common Files\VST3` e o app Standalone em `C:\Program Files\THEEDLIMA\VOC`.
+
+Depois de instalar, reescaneie os plugins na DAW (Ableton Live: *Settings → Plug-Ins → Rescan*). O VOC aparece em **THEEDLIMA**.
+
+Também há arquivos `.zip` com os plugins soltos, para instalação manual (tabela abaixo).
+
+**Requisitos:** macOS 11 ou mais novo (Apple Silicon ou Intel), Windows 10/11 64 bits, host VST3 ou AU, 44,1 a 192 kHz, buffers de 32 a 2048 amostras.
 
 ## Compilar
 
@@ -25,7 +38,7 @@ Binários gerados em `build/VOC_artefacts/Release/` (`VST3/VOC.vst3`, `AU/VOC.co
 
 ### Liberar no Gatekeeper (builds sem assinatura)
 
-Builds do CI sem os secrets da Apple não são assinados. Após copiar os arquivos, rode:
+Builds do CI sem os secrets da Apple não são assinados nem notarizados. Para o `.pkg`, clique com o botão direito → *Abrir* (ou *Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim*). Para os plugins copiados à mão, rode:
 
 ```bash
 xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/VOC.vst3 ~/Library/Audio/Plug-Ins/Components/VOC.component
@@ -35,7 +48,13 @@ xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/VOC.vst3 ~/Library/
 
 `.github/workflows/build.yml` compila em macOS (Universal) e Windows a cada push, roda os testes de unidade, o **pluginval nível 8** e o **auval** (macOS), e publica os binários como artifacts. Tags `v*` geram uma GitHub Release.
 
-Assinatura e notarização no macOS são ativadas automaticamente quando estes secrets existem no repositório: `APPLE_DEVELOPER_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD`, `APPLE_ID`, `APPLE_CERT_P12` (certificado Developer ID em base64) e `APPLE_CERT_PASSWORD`.
+Cada build gera os instaladores (`.pkg` no macOS com `installer/macos/build_pkg.sh`, `.exe` no Windows com Inno Setup a partir de `installer/windows/VOC.iss`) e os `.zip`. Uma tag `v*` publica tudo numa GitHub Release, com as notas de `docs/RELEASE_NOTES.md`:
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+Assinatura e notarização no macOS são ativadas automaticamente quando estes secrets existem no repositório: `APPLE_DEVELOPER_ID` (ex.: `Developer ID Application: Nome (TEAMID)`), `APPLE_INSTALLER_ID` (ex.: `Developer ID Installer: Nome (TEAMID)`, assina o `.pkg`), `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` (senha de app), `APPLE_ID`, `APPLE_CERT_P12` (certificados Developer ID Application + Installer exportados em `.p12`, em base64) e `APPLE_CERT_PASSWORD`.
 
 ## Parâmetros
 
@@ -208,6 +227,46 @@ O botão **MIND** gera um preset novo por randomização musical, não aleatóri
   - **HISTORY:** *UNDO/REDO* entre os últimos 16 presets gerados; *SAVE THIS* salva o resultado.
 - Regras de segurança: harmonias só em intervalos consonantes da escala (3ª, 5ª, oitava, 6ª abaixo), modulação nunca em pitch/formant, saída ≤ +1,5 dB, mix ≥ 50%, reverb ≤ 40%, feedback de delay ≤ 60%, drive ≤ 18 dB e limiter sempre ligado. LIVE/STUDIO, bypass, Key Follow, faixa vocal e gate nunca são alterados por presets nem pelo MIND.
 
+## Uso ao vivo (dicas)
+
+- Use o modo **LIVE** (9 ms) no palco; o **STUDIO** (29 ms, afinação mais precisa e coro completo) é para gravação e mixagem.
+- Buffer de 128 amostras a 48 kHz é um bom ponto de partida. O VOC funciona de 32 a 2048.
+- Ajuste o **Input Gate** (EDIT → PITCH) para o ruído do palco não disparar harmonias.
+- Troque presets por **Program Change** (pedal MIDI) e mantenha a tonalidade com o cadeado KEY. Para trocar a tonalidade por música, use **Key Follow MIDI** (canal 16).
+- Mapeie os macros no controlador com **MIDI Learn** (botão direito em qualquer knob).
+- Se a CPU do computador estiver no limite, desligue a animação do capacete (EDIT → SETUP → ANIMATION).
+
+## Desempenho e testes (v1.0.0)
+
+Medido num Apple M2 Pro, em % de um núcleo, a 48 kHz e buffer de 128:
+
+| Situação | CPU |
+|---|---|
+| Afinação (só a voz principal) | ~1,2% |
+| Voz + 4 harmonias (coro 4) | ~1,8% |
+| Voz + 4 harmonias + vocoder 40 bandas | ~2,8% |
+| Tudo ligado (4 harmonias × coro 4, vocoder 40 bandas, supersaw, todos os FX), LIVE | ~3,5% |
+| Tudo ligado a 96 kHz / 192 kHz | ~6% / ~12% |
+
+A meta do projeto é ficar abaixo de 15% num Apple M1 ou Intel i5 de 8ª geração com 4 vozes + vocoder.
+
+A suíte de testes (`ctest`) cobre afinação, harmonia, vocoder, efeitos, moduladores, interface, presets e MIND, além dos critérios de aceite:
+
+- 44,1 a 192 kHz × buffers de 32 a 2048, e buffers de tamanho irregular, com tudo ligado (saída finita e abaixo do teto do limiter);
+- latência ≤ 10 ms no LIVE e ≤ 30 ms no STUDIO;
+- harmonia por MIDI responde em menos de um buffer além da latência;
+- bypass e troca de preset sem clique;
+- estado completo salvo e restaurado (todos os parâmetros, MIDI Learn, preset, MIND e preferências da interface);
+- silêncio na entrada gera silêncio digital na saída.
+
+O CI ainda roda o **pluginval nível 8** (Windows e macOS) e o **auval**.
+
+## Licenças de terceiros
+
+- **JUCE 8** (framework de áudio). Para distribuir o VOC de forma comercial e com código fechado, é preciso ter uma licença JUCE adequada (veja os planos em juce.com); com código aberto vale a AGPLv3.
+- **VST3 SDK** (Steinberg, licença MIT). VST é marca registrada da Steinberg Media Technologies GmbH.
+- **Fontes DM Mono e Archivo Black** (SIL Open Font License 1.1), em `Resources/fonts`.
+
 ## Uso no Ableton Live (afinação)
 
 - **Automação / clip envelope da tonalidade:** automatize `Key` e `Scale` na faixa (Arrangement) ou num clip envelope (Session). O host mostra os nomes ("C#", "Minor").
@@ -228,4 +287,4 @@ O botão **MIND** gera um preset novo por randomização musical, não aleatóri
 5. ✅ Moduladores, efeitos, modo LIVE/STUDIO
 6. ✅ UI Vintage Rack + visualizador do capacete + knob KEY
 7. ✅ Presets de fábrica, gerenciador e botão MIND
-8. Testes, otimização, instaladores e Release v1.0.0
+8. ✅ Testes, otimização, instaladores e Release v1.0.0
