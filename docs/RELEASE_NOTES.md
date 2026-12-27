@@ -8,6 +8,10 @@
   - sem teclado (acerte KEY e SCALE): Ninth Bloom, Quintal Glow, Giant Below, Between Keys.
 - Guias do usuário atualizados em português, espanhol e inglês.
 
+## Correção importante
+
+- **ORBIT:** corrigida uma falha da 1.1.0 que podia, em casos raros, travar o plugin (e a DAW) depois de trocar a taxa de amostragem do projeto para um valor menor, por exemplo de 96 kHz para 44,1 kHz. Recomendamos atualizar.
+
 ## Compatibilidade
 
 - Os 40 presets de fábrica anteriores e os presets do usuário soam **idênticos**.

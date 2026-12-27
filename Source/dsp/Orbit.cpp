@@ -81,6 +81,8 @@ void Orbit::reset() noexcept
     std::fill (shBuf.begin(), shBuf.end(), 0.0f);
     shPos = 0; shPhase = 0.0f;
     duckEnv = 0.0f; duckGain = 1.0f;
+    // a limpeza gradual recomeca: a posicao antiga pode nao caber nas linhas (ex.: 96 kHz -> 44,1 kHz)
+    clearLine = clearPos = 0;
 }
 
 bool Orbit::clearStep (int maxSamples) noexcept

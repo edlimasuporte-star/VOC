@@ -182,6 +182,20 @@ public:
             expectEquals (diffs, 0);
         }
 
+        beginTest ("Changing the sample rate halfway through the gradual clean-up restarts it (no out-of-range writes)");
+        {
+            auto stepsToClean = [] (Orbit& o) { int n = 1; while (! o.clearStep (64)) ++n; return n; };
+            Orbit fresh;
+            fresh.prepare (44100.0);
+            const int expected = stepsToClean (fresh);
+
+            Orbit o;
+            o.prepare (96000.0);
+            for (int i = 0; i < 2900; ++i) o.clearStep (64);   // para perto do fim de uma linha de 96 kHz
+            o.prepare (44100.0);
+            expectEquals (stepsToClean (o), expected);
+        }
+
         beginTest ("Switching ORBIT on/off while singing is click-free; CPU with everything + ORBIT");
         {
             VOCAudioProcessor p;
