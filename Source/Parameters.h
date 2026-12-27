@@ -7,6 +7,7 @@ namespace voc
 // Versao dos parametros: incremente quando a semantica de um ID mudar,
 // para que automacoes antigas continuem validas nos hosts (VST3/AU).
 constexpr int kParamVersion = 1;
+constexpr int kParamVersionEq = 2;   // parametros criados na v1.2 (mantem a ordem dos antigos no AU)
 
 namespace ParamIDs
 {
@@ -142,6 +143,10 @@ namespace ParamIDs
     inline constexpr const char* tone          = "tone";
     inline constexpr const char* limiter       = "limiter";
 
+    // EQ parametrico (v1.2): bandas em EqBandParam
+    inline constexpr const char* eqOn     = "eqOn";
+    inline constexpr const char* eqOutput = "eqOutput";
+
     // Saida
     inline constexpr const char* mix        = "mix";
     inline constexpr const char* outputGain = "output";
@@ -170,6 +175,15 @@ const juce::StringArray& lfoShapeNames();
 const juce::StringArray& modDestNames();
 const juce::StringArray& divisionNames();
 const juce::StringArray& orbitModeNames();
+const juce::StringArray& eqTypeNames();
+const juce::StringArray& eqStereoNames();
+
+/** IDs das bandas do EQ: eqB1On, eqB1Type, eqB1Freq... (band = 0..7). */
+namespace EqBandParam
+{
+    enum Field { on, type, freq, gain, q, slope, stereo, dynRange, dynThreshold, numFields };
+    const char* id (int band, Field);
+}
 
 // Parametros dos LFOs (lfo = 1..2): lfo1Shape, lfo1Sync, lfo1Rate, lfo1Division, lfo1Dest, lfo1Amount
 juce::String lfoParamID (int lfo, const char* suffix);

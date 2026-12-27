@@ -58,11 +58,11 @@ public:
     {
         auto tempRoot = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("VOCPresetTests_" + juce::String (juce::Random::getSystemRandom().nextInt()));
 
-        beginTest ("Factory presets: 5 categories x 8, valid parameters, unique names, original numbering kept");
+        beginTest ("Factory presets: 6 categories x 8, valid parameters, unique names, original numbering kept");
         {
             VOCAudioProcessor p;
             auto& pm = p.getPresetManager();
-            expectEquals (pm.getNumFactoryPresets(), 40);
+            expectEquals (pm.getNumFactoryPresets(), 48);
             // numeros de Program Change das categorias originais nao mudam com a categoria SPACE (v1.1)
             expectEquals (pm.getPresets()[0].name, juce::String ("Glass Choir"));
             expectEquals (pm.getPresets()[8].name, juce::String ("Timber Stack"));
@@ -70,6 +70,8 @@ public:
             expectEquals (pm.getPresets()[24].name, juce::String ("Robot Gospel"));
             expectEquals (pm.getPresets()[31].name, juce::String ("Night Runner"));
             expectEquals (pm.getPresets()[32].category, juce::String ("SPACE"));
+            expectEquals (pm.getPresets()[39].name, juce::String ("Solar Wind"));
+            expectEquals (pm.getPresets()[40].category, juce::String ("HARMONY LAB"));
             std::map<juce::String, int> perCat;
             juce::StringArray names;
             for (int i = 0; i < pm.getNumFactoryPresets(); ++i)
@@ -94,9 +96,9 @@ public:
                     }
                 }
             }
-            for (auto* cat : { "POP", "ALTERNATIVE", "INDIE", "ELECTRONIC", "SPACE" })
+            for (auto* cat : { "POP", "ALTERNATIVE", "INDIE", "ELECTRONIC", "SPACE", "HARMONY LAB" })
                 expect (perCat[cat] >= 8, juce::String ("category ") + cat);
-            expectEquals (p.getNumPrograms(), 40);
+            expectEquals (p.getNumPrograms(), 48);
             expect (p.getProgramName (0).startsWith ("POP"));
         }
 
@@ -247,7 +249,7 @@ public:
             int failures = 0;
             for (int n = 0; n < 400 && failures < 10; ++n)
             {
-                if (n % 20 == 0) p.loadPreset (rng.nextInt (40));
+                if (n % 20 == 0) p.loadPreset (rng.nextInt (48));
                 const auto current = pm.currentParams();
                 voc::presets::MindEngine::Settings s;
                 s.category = rng.nextInt (5);

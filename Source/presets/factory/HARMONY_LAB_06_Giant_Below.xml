@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOCPreset name="Giant Below" category="HARMONY LAB" version="1">
+  <PARAM id="harmony" value="85"/>
+  <PARAM id="retune" value="30"/>
+  <PARAM id="choirSize" value="3"/>
+  <PARAM id="choirDetune" value="10"/>
+  <PARAM id="v1On" value="1"/>
+  <PARAM id="v1Interval" value="-7"/>
+  <PARAM id="v1Level" value="-4"/>
+  <PARAM id="v1Pan" value="0"/>
+  <PARAM id="v2On" value="1"/>
+  <PARAM id="v2Interval" value="-7"/>
+  <PARAM id="v2Level" value="-7"/>
+  <PARAM id="v2Pan" value="-40"/>
+  <PARAM id="v3On" value="1"/>
+  <PARAM id="v3Interval" value="-3"/>
+  <PARAM id="v3Level" value="-8"/>
+  <PARAM id="v3Pan" value="40"/>
+  <PARAM id="v4On" value="0"/>
+  <PARAM id="v1Formant" value="-4"/>
+  <PARAM id="v2Octave" value="-1"/>
+  <PARAM id="v2Formant" value="-6"/>
+  <PARAM id="v3Formant" value="-3"/>
+  <PARAM id="reverbOn" value="1"/>
+  <PARAM id="reverbType" value="2"/>
+  <PARAM id="reverbMix" value="18"/>
+  <PARAM id="reverbDecay" value="2.6"/>
+  <PARAM id="reverbSize" value="75"/>
+</VOCPreset>

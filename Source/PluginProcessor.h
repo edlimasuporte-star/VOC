@@ -123,6 +123,7 @@ public:
     static int latencyForMode (double sr, int mode) noexcept { return (int) std::lround (sr * (mode == 1 ? 0.029 : 0.009)); }
     /** Latencia em uso no audio thread (muda na troca LIVE/STUDIO, antes de o host ser avisado). */
     int getEngineLatencySamples() const noexcept { return engineLatency.load (std::memory_order_relaxed); }
+    const voc::dsp::EqFx& getEq() const noexcept { return fx.getEq(); }
     float getLimiterGain() const noexcept { return fx.limiterGain(); }
 
 private:
@@ -229,6 +230,8 @@ private:
         std::atomic<float>* orbitDensity = nullptr; std::atomic<float>* orbitWidth = nullptr; std::atomic<float>* orbitLow = nullptr;
         std::atomic<float>* orbitHigh = nullptr; std::atomic<float>* orbitModRate = nullptr; std::atomic<float>* orbitModDepth = nullptr;
         std::atomic<float>* orbitDuck = nullptr; std::atomic<float>* orbitFreeze = nullptr; std::atomic<float>* orbitMix = nullptr;
+        std::atomic<float>* eqOn = nullptr; std::atomic<float>* eqOutput = nullptr;
+        std::atomic<float>* eqBand[voc::eqNumBands][voc::EqBandParam::numFields] {};
     } mp;
     std::atomic<float>* mixParam    = nullptr;
     std::atomic<float>* outputParam = nullptr;

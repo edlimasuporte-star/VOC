@@ -36,7 +36,7 @@ void PresetManager::setRootFolder (const juce::File& f)
 const juce::StringArray& PresetManager::factoryCategories()
 {
     // SPACE (v1.1) vem depois: os numeros de Program Change das 4 primeiras categorias nao mudam
-    static const juce::StringArray c { "POP", "ALTERNATIVE", "INDIE", "ELECTRONIC", "SPACE" };
+    static const juce::StringArray c { "POP", "ALTERNATIVE", "INDIE", "ELECTRONIC", "SPACE", "HARMONY LAB" };
     return c;
 }
 

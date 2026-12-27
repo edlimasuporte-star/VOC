@@ -283,6 +283,7 @@ VintageLookAndFeel::VintageLookAndFeel()
     setColour (juce::Label::textColourId, Colours::ink);
     setColour (juce::TooltipWindow::textColourId, Colours::displayText);
     setColour (juce::ScrollBar::thumbColourId, Colours::ink);
+    setColour (juce::Slider::textBoxTextColourId, Colours::ink);
     setColour (juce::AlertWindow::backgroundColourId, Colours::paper);
     setColour (juce::AlertWindow::textColourId, Colours::ink);
     setColour (juce::AlertWindow::outlineColourId, Colours::ink);
@@ -398,6 +399,16 @@ void VintageLookAndFeel::positionComboBoxText (juce::ComboBox& box, juce::Label&
     label.setBounds (8, 1, box.getWidth() - 26, box.getHeight() - 2);
     label.setFont (getComboBoxFont (box));
     label.setColour (juce::Label::textColourId, Colours::displayText);
+}
+
+void VintageLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h, float pos, float, float, juce::Slider& s)
+{
+    const auto r = juce::Rectangle<int> (x, y, w, h).toFloat();
+    const float d = juce::jmin (r.getWidth(), r.getHeight());
+    juce::Graphics::ScopedSaveState save (g);
+    if (! s.isEnabled()) g.setOpacity (0.4f);
+    drawVintageKnob (g, juce::Rectangle<float> (d, d).withCentre (r.getCentre()), juce::degreesToRadians (-150.0f + pos * 300.0f),
+                     juce::Colour (0xfff4efe6).withAlpha (s.isEnabled() ? 1.0f : 0.25f), false);
 }
 
 void VintageLookAndFeel::drawPopupMenuBackground (juce::Graphics& g, int w, int h)

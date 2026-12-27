@@ -67,7 +67,7 @@ int lockGroupFor (const juce::String& id)
     if (startsWithAny (id, { "harmony", "chord", "velocitySens", "choir", "arp" })) return LockHarmony;
     if (id.length() >= 2 && id[0] == 'v' && juce::CharacterFunctions::isDigit (id[1])) return LockHarmony;
     if (startsWithAny (id, { "lfo", "env", "modulation", "vibrato" })) return LockMod;
-    if (startsWithAny (id, { "fxAmount", "chorus", "drive", "filter", "delay", "reverb", "tone", "limiter", "orbit" })) return LockFx;
+    if (startsWithAny (id, { "fxAmount", "chorus", "drive", "filter", "delay", "reverb", "tone", "limiter", "orbit", "eq" })) return LockFx;
     return LockSound; // vocoder, carrier synth, sibilancia
 }
 
@@ -396,6 +396,7 @@ ParamMap MindEngine::generate (const ParamMap& current, const std::vector<Templa
     std::map<juce::String, bool> clusterTakesTarget;
     for (auto& [id, cur] : current)
     {
+        if (id.startsWith ("eq")) continue;   // o EQ e o ajuste da voz do usuario: o MIND nunca mexe
         const int g = lockGroupFor (id);
         if (g < 0 || (s.locks & (1u << g)) != 0 || g == LockKey) continue;
         auto it = target.find (id);

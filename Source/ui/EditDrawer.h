@@ -59,7 +59,7 @@ private:
 class EditDrawer final : public juce::Component
 {
 public:
-    enum Page { Pitch, Harmony, Voices, Synth, Vocoder, Mod, Fx, Setup, Mind, NumPages };
+    enum Page { Pitch, Harmony, Voices, Synth, Vocoder, Mod, Fx, Eq, Setup, Mind, NumPages };
 
     EditDrawer (VOCAudioProcessor&);
     void setAnimationState (bool on);

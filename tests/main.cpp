@@ -5,6 +5,17 @@
 #include "PluginProcessor.h"
 
 #include "PluginEditor.h"
+#include "ui/EqGraph.h"
+
+static voc::ui::EqGraph* findEq (juce::Component& c)
+{
+    for (auto* k : c.getChildren())
+    {
+        if (auto* e = dynamic_cast<voc::ui::EqGraph*> (k)) return e;
+        if (auto* e = findEq (*k)) return e;
+    }
+    return nullptr;
+}
 
 // Renderiza o editor em PNG (usado para revisar a UI sem abrir uma DAW).
 static int snapshot (const juce::File& dir, float scale)
@@ -53,10 +64,21 @@ static int snapshot (const juce::File& dir, float scale)
     };
 
     save ("editor_main.png");
-    const char* pages[] { "pitch", "harmony", "voices", "synth", "vocoder", "mod", "fx", "setup", "mind" };
-    for (int pg = 0; pg < 9; ++pg)
+    const char* pages[] { "pitch", "harmony", "voices", "synth", "vocoder", "mod", "fx", "eq", "setup", "mind" };
+    for (int pg = 0; pg < 10; ++pg)
     {
+        if (juce::String (pages[pg]) == "eq")   // exemplo de EQ de voz
+        {
+            auto set = [&p] (const char* id, float v) { auto* q = p.getAPVTS().getParameter (id); q->setValueNotifyingHost (q->convertTo0to1 (v)); };
+            set ("eqOn", 1);
+            set ("eqB1On", 1); set ("eqB1Type", 2); set ("eqB1Freq", 90); set ("eqB1Slope", 3);
+            set ("eqB2On", 1); set ("eqB2Freq", 320); set ("eqB2Gain", -4); set ("eqB2Q", 1.2f);
+            set ("eqB3On", 1); set ("eqB3Freq", 3200); set ("eqB3Gain", 3.5f);
+            set ("eqB4On", 1); set ("eqB4Type", 3); set ("eqB4Freq", 10000); set ("eqB4Gain", 5);
+        }
         rack.openDrawer (pg);
+        if (juce::String (pages[pg]) == "eq")
+            if (auto* eq = findEq (rack)) eq->selectBand (2);
         for (int i = 0; i < 40; ++i) rack.tick (1.0f / 30.0f);
         save (juce::String ("editor_drawer_") + pages[pg] + ".png");
         if (juce::String (pages[pg]) == "fx")

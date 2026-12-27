@@ -36,7 +36,8 @@ public:
             juce::StringArray missing;
             for (auto* prm : p.getParameters())
                 if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (prm))
-                    if (! covered.contains (r->getParameterID()))
+                    // bandas e saida do EQ sao editadas no grafico da aba EQ
+                    if (! covered.contains (r->getParameterID()) && ! r->getParameterID().startsWith ("eqB") && r->getParameterID() != "eqOutput")
                         missing.add (r->getParameterID());
             expect (missing.isEmpty(), "parameters without a UI control: " + missing.joinIntoString (", "));
 

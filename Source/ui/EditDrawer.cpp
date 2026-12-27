@@ -1,6 +1,7 @@
 #include "EditDrawer.h"
 #include "../PluginProcessor.h"
 #include "MindPanel.h"
+#include "EqGraph.h"
 
 namespace voc::ui
 {
@@ -14,6 +15,32 @@ namespace
     Item custom (std::unique_ptr<juce::Component> c, int cells) { return Item { {}, {}, std::move (c), cells }; }
     juce::String lfo (int l, const char* s) { return voc::lfoParamID (l, s); }
     juce::String vp (int v, const char* s)  { return voc::voiceParamID (v, s); }
+
+    /** Aba EQ: lampada + grafico interativo de 8 bandas. */
+    class EqPage final : public DrawerPage
+    {
+    public:
+        explicit EqPage (VOCAudioProcessor& p)
+            : power (p, P::eqOn, "EQ"), graph (p.getAPVTS(), {}, &p.getEq())
+        {
+            power.lampStyle = true;
+            graph.setAccent (Colours::amber);
+            addAndMakeVisible (power);
+            addAndMakeVisible (graph);
+        }
+        void layoutForWidth (int width) override
+        {
+            setSize (width, 354);
+            power.setBounds (4, 0, 120, 26);
+            graph.setBounds (0, 28, width, 326);
+            graph.refreshNow();
+        }
+        void collectLearnables (juce::Array<Learnable*>& out) const override { out.add (const_cast<ParamToggle*> (&power)); }
+
+    private:
+        ParamToggle power;
+        EqGraph graph;
+    };
 
     /** Texto informativo dentro de uma pagina. */
     class InfoText final : public juce::Component
@@ -380,6 +407,8 @@ EditDrawer::EditDrawer (VOCAudioProcessor& proc)
         s.back().items.push_back (it (P::limiter, "LIMITER"));
         pages.add (new ParamPage (proc, std::move (s)));
     }
+    // ---------------------------------------------------------------- EQ
+    pages.add (new EqPage (proc));
     // ---------------------------------------------------------------- SETUP
     {
         std::vector<Section> s;
@@ -414,7 +443,7 @@ EditDrawer::EditDrawer (VOCAudioProcessor& proc)
         pages.add (m);
     }
 
-    static const char* names[] { "PITCH", "HARMONY", "VOICES", "SYNTH", "VOCODER", "MOD", "FX RACK", "SETUP", "MIND" };
+    static const char* names[] { "PITCH", "HARMONY", "VOICES", "SYNTH", "VOCODER", "MOD", "FX RACK", "EQ", "SETUP", "MIND" };
     for (int i = 0; i < NumPages; ++i)
     {
         auto* t = tabs.add (new juce::TextButton (names[i]));

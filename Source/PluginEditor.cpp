@@ -317,6 +317,7 @@ void VOCRackView::updatePresetDisplay()
     auto& pm = proc.getPresetManager();
     auto cat = pm.getCurrentCategory();
     if (cat == "ALTERNATIVE") cat = "ALT";
+    if (cat == "HARMONY LAB") cat = "LAB";
     presetDisplay.set (cat, pm.getCurrentName(), proc.isPresetChangePending() ? false : pm.isModified());
 }
 

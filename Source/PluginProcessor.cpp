@@ -108,6 +108,10 @@ VOCAudioProcessor::VOCAudioProcessor()
     mp.orbitDensity = raw (orbitDensity); mp.orbitWidth = raw (orbitWidth); mp.orbitLow = raw (orbitLowCut);
     mp.orbitHigh = raw (orbitHighCut); mp.orbitModRate = raw (orbitModRate); mp.orbitModDepth = raw (orbitModDepth);
     mp.orbitDuck = raw (orbitDuck); mp.orbitFreeze = raw (orbitFreeze); mp.orbitMix = raw (orbitMix);
+    mp.eqOn = raw (eqOn); mp.eqOutput = raw (eqOutput);
+    for (int b = 0; b < voc::eqNumBands; ++b)
+        for (int f = 0; f < voc::EqBandParam::numFields; ++f)
+            mp.eqBand[b][f] = raw (voc::EqBandParam::id (b, (voc::EqBandParam::Field) f));
 
     mixParam    = raw (mix);
     outputParam = raw (outputGain);
@@ -430,6 +434,15 @@ void VOCAudioProcessor::readBlockParameters()
     fs.reverbPreDelayMs = mp.reverbPre->load(); fs.reverbDamping = mp.reverbDamp->load() * 0.01f;
     fs.reverbMix = mp.reverbMix->load() * 0.01f;
     fs.tone = mp.tone->load() * 0.01f; fs.limiter = on (mp.limiter);
+    fs.eq.eqOn = on (mp.eqOn); fs.eq.eqOutputDb = mp.eqOutput->load();
+    for (int b = 0; b < voc::eqNumBands; ++b)
+    {
+        using F = voc::EqBandParam::Field;
+        auto v = [this, b] (F f) { return mp.eqBand[b][(int) f]->load(); };
+        auto& e = fs.eq.eq[(size_t) b];
+        e.on = v (F::on) > 0.5f; e.type = (int) v (F::type); e.freq = v (F::freq); e.gainDb = v (F::gain); e.q = v (F::q);
+        e.slope = (int) v (F::slope); e.stereo = (int) v (F::stereo); e.dynRangeDb = v (F::dynRange); e.dynThresholdDb = v (F::dynThreshold);
+    }
     fs.orbitOn = on (mp.orbitOn);
     fs.orbit.mode = (int) mp.orbitMode->load();
     orbitSyncOn = on (mp.orbitSync); orbitMsParam = mp.orbitTime->load(); orbitDivIdx = (int) mp.orbitDiv->load();

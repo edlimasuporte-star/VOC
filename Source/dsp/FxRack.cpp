@@ -37,6 +37,7 @@ void FxRack::prepare (double sampleRate)
     sr = sampleRate;
     fadeInc = (float) (1.0 / (0.03 * sr)); // liga/desliga em 30 ms
     orbit.prepare (sr);
+    eq.prepare (sr);
 
     const int chSize = nextPow2 ((int) (0.07 * sr) + 4);
     for (auto& b : chBuf) b.assign ((size_t) chSize, 0.0f);
@@ -72,7 +73,8 @@ void FxRack::prepare (double sampleRate)
 
 void FxRack::reset() noexcept
 {
-    fChorus = fDrive = fFilter = fDelay = fReverb = fOrbit = {};
+    fChorus = fDrive = fFilter = fDelay = fReverb = fOrbit = fEq = {};
+    eq.reset();
     orbitClean = false;   // a memoria grande do ORBIT e limpa aos poucos (sem pico no audio thread)
     for (auto& b : chBuf) std::fill (b.begin(), b.end(), 0.0f);
     for (auto& b : dlBuf) std::fill (b.begin(), b.end(), 0.0f);
@@ -98,11 +100,34 @@ void FxRack::reset() noexcept
 
 bool FxRack::anyWetActive() const noexcept
 {
-    return fChorus.g > 0.0f || fDrive.g > 0.0f || fFilter.g > 0.0f || fDelay.g > 0.0f || fReverb.g > 0.0f || fOrbit.g > 0.0f;
+    return fChorus.g > 0.0f || fDrive.g > 0.0f || fFilter.g > 0.0f || fDelay.g > 0.0f || fReverb.g > 0.0f || fOrbit.g > 0.0f || fEq.g > 0.0f;
 }
 
 void FxRack::processWet (float* l, float* r, int n, const Settings& s, float cutoffModOct, const float* duckSource) noexcept
 {
+    // EQ (desligado = nenhum calculo). O fade de 30 ms evita clique ao ligar/desligar.
+    if (s.eq.eqOn || fEq.g > 0.0f)
+    {
+        if (fEq.g <= 0.0f) eq.reset();
+        constexpr int kBlock = 64;
+        float dl[kBlock], dr[kBlock];
+        for (int start = 0; start < n; start += kBlock)
+        {
+            const int len = std::min (kBlock, n - start);
+            float* bl = l + start; float* br = r + start;
+            std::copy (bl, bl + len, dl);
+            std::copy (br, br + len, dr);
+            eq.process (bl, br, len, s.eq);
+            for (int i = 0; i < len; ++i)
+            {
+                fEq.step (s.eq.eqOn, fadeInc);
+                if (fEq.g >= 1.0f) continue;
+                bl[i] = dl[i] + (bl[i] - dl[i]) * fEq.g;
+                br[i] = dr[i] + (br[i] - dr[i]) * fEq.g;
+            }
+        }
+    }
+
     if (s.chorusOn || fChorus.g > 0.0f) chorus (l, r, n, s);
     if (s.driveOn  || fDrive.g  > 0.0f) drive (l, r, n, s);
     if (s.filterOn || fFilter.g > 0.0f) filter (l, r, n, s, cutoffModOct);

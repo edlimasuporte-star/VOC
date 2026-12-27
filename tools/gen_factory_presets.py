@@ -38,6 +38,11 @@ def synth(w1, w2=None, semi2=0, l2=-6, uni=1, det=20, sub=-60, noise=-30, tone=9
 # vocoderStyle: 0 Classic 1 Bright 2 Smooth 3 Talk Box; bands idx: 0=16 1=20 2=24 3=32 4=40
 # synthNotes: 0 Auto 1 Voice 2 MIDI 3 Voice+Harmony
 def vocoder(amount, style, bands=3, notes=0, att=4, rel=40): return {'vocoder': amount, 'vocoderStyle': style, 'vocoderBands': bands, 'synthNotes': notes, 'vocoderAttack': att, 'vocoderRelease': rel}
+# quatro "cantores" diferentes (nos modos MIDI as notas se revezam entre eles)
+def people():
+    return M(voices((2,-5,-35),(4,-6,35),(-3,-6,-75),(7,-7,75)),
+             {'v1Formant': -1.0, 'v2Formant': 0.8, 'v3Formant': -2.2, 'v4Formant': 1.6, 'v1Humanize': 25, 'v2Humanize': 35, 'v3Humanize': 30, 'v4Humanize': 40})
+
 # ORBIT (v1.1). modos: 0 Wide Echo, 1 Dense Hall, 2 Bloom, 3 Shimmer, 4 Dark Tail, 5 Cloud
 def orbit(mode, mix, fb, time=500, density=60, duck=40, mod=40, rate=0.4, low=120, high=9000, width=100, sync=0, div=4):
     return {'orbitOn': 1, 'orbitMode': mode, 'orbitMix': mix, 'orbitFeedback': fb, 'orbitTime': time, 'orbitDensity': density,
@@ -101,6 +106,35 @@ P = {
   ('Moon Relay',       M({'retune': 0, 'harmony': 0}, wide(35), orbit(0, 25, 45, density=30, duck=25, mod=20, sync=1, div=12))),
   ('Solar Wind',       M({'retune': 0, 'harmony': 40}, voices((4,-7,0)), vocoder(55, 0, 3, 3), synth(5, uni=7, det=24), orbit(3, 30, 70, time=600, duck=30))),
  ],
+ # v1.2: harmonias densas e ideias alternativas. (MIDI) = precisa de um teclado mandando notas para o VOC
+ 'HARMONY LAB': [
+  # (MIDI) cada tecla vira uma secao de coro: ate 8 notas x 3 cantores
+  ('Stacked Cathedral', M({'harmonyMode': 2, 'harmony': 90, 'retune': 20, 'humanize': 15, 'leadLevel': -2, 'velocitySens': 65, 'harmonyGlide': 20,
+                           'choirSize': 3, 'choirDetune': 9, 'choirTiming': 24, 'choirSpread': 90}, people(), hall(26, 3.4))),
+  # (MIDI) coro + synth suave cantando o mesmo acorde
+  ('Velvet Crowd',      M({'harmonyMode': 2, 'harmony': 75, 'retune': 25, 'leadLevel': -3, 'velocitySens': 50, 'choirSize': 2, 'choirDetune': 12},
+                          people(), vocoder(35, 2, 3, 2), synth(3, 0, 0, -10, uni=5, det=14, att=20, rel=220), chorus(25, 0.4), plate(20, 2.4))),
+  # (MIDI) o acorde escorrega de um para o outro
+  ('Sliding Chords',    M({'harmonyMode': 5, 'harmony': 85, 'harmonyGlide': 260, 'retune': 45, 'choirSize': 3, 'choirDetune': 14, 'choirSpread': 85},
+                          people(), orbit(2, 28, 60, time=600, density=75, duck=45))),
+  # 3a + 5a + 7a + 9a sempre dentro da escala
+  ('Ninth Bloom',       M({'harmony': 80, 'retune': 18, 'choirSize': 2, 'choirDetune': 8, 'choirSpread': 80},
+                          voices((2,-6,-30),(4,-7,30),(6,-8,-75),(8,-10,75)), plate(22, 2.4))),
+  # quintas e quartas empilhadas: aberto e luminoso
+  ('Quintal Glow',      M({'harmony': 78, 'retune': 22, 'choirSize': 2, 'tone': 10},
+                          voices((-3,-6,-55),(4,-6,55),(8,-9,-85),(-7,-7,0)), orbit(3, 18, 60, time=500, duck=50), room(10))),
+  # vozes de gigante uma e duas oitavas abaixo
+  ('Giant Below',       M({'harmony': 85, 'retune': 30, 'choirSize': 3, 'choirDetune': 10},
+                          voices((-7,-4,0),(-7,-7,-40),(-3,-8,40)), {'v1Formant': -4, 'v2Octave': -1, 'v2Formant': -6, 'v3Formant': -3}, hall(18, 2.6))),
+  # quartos de tom e formants opostos: a harmonia "entre as teclas"
+  ('Between Keys',      M({'harmony': 72, 'retune': 35, 'humanize': 20, 'choirSize': 2},
+                          voices((2,-6,-60),(4,-7,60),(6,-9,-25),(-3,-8,25)),
+                          {'v1Detune': -28, 'v2Detune': 22, 'v3Detune': 38, 'v4Detune': -18, 'v1Formant': 2, 'v2Formant': -2.5, 'v3Formant': 4, 'v4Formant': -4},
+                          orbit(5, 22, 65, time=700, mod=70, duck=50))),
+  # (MIDI) segure um acorde: as vozes viram um arpejo em semicolcheias
+  ('Prism Arp',         M({'harmonyMode': 2, 'harmony': 85, 'retune': 5, 'arpMode': 2, 'arpDirection': 2, 'arpRate': 3, 'harmonyGlide': 0, 'velocitySens': 0},
+                          people(), delay(12, 18, 35, 1), orbit(0, 14, 40, density=25, duck=30, sync=1, div=4))),
+ ],
 }
 
 def esc(s): return s.replace('&', '&amp;').replace('"', '&quot;')
@@ -108,7 +142,7 @@ count = 0
 for cat, presets in P.items():
     assert len(presets) >= 8, cat
     for i, (name, params) in enumerate(presets):
-        fn = f"{cat}_{i+1:02d}_{name.replace(' ', '_')}.xml"
+        fn = f"{cat.replace(' ', '_')}_{i+1:02d}_{name.replace(' ', '_')}.xml"
         with open(os.path.join(out, fn), 'w') as f:
             f.write('<?xml version="1.0" encoding="UTF-8"?>\n')
             f.write(f'<VOCPreset name="{esc(name)}" category="{cat}" version="1">\n')

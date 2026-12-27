@@ -65,6 +65,7 @@ public:
     juce::Font getComboBoxFont (juce::ComboBox&) override;
     void positionComboBoxText (juce::ComboBox&, juce::Label&) override;
 
+    void drawRotarySlider (juce::Graphics&, int, int, int, int, float, float, float, juce::Slider&) override;
     void drawPopupMenuBackground (juce::Graphics&, int, int) override;
     void drawPopupMenuItem (juce::Graphics&, const juce::Rectangle<int>&, bool, bool, bool, bool, bool,
                             const juce::String&, const juce::String&, const juce::Drawable*, const juce::Colour*) override;

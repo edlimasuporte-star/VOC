@@ -9,6 +9,7 @@ add_executable(VOCTests
     PresetTests.cpp
     ReleaseTests.cpp
     OrbitTests.cpp
+    EqTests.cpp
 )
 
 target_compile_features(VOCTests PRIVATE cxx_std_20)

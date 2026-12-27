@@ -1,4 +1,7 @@
 #include "Parameters.h"
+#include "dsp/EqSettings.h"
+#include <string>
+#include <vector>
 
 namespace voc
 {
@@ -78,6 +81,32 @@ const juce::StringArray& divisionNames()
 juce::String lfoParamID (int lfo, const char* suffix)
 {
     return "lfo" + juce::String (lfo) + suffix;
+}
+
+const juce::StringArray& eqTypeNames()
+{
+    static const juce::StringArray n { "Bell", "Low Shelf", "Low Cut", "High Shelf", "High Cut", "Notch", "Band Pass", "Tilt Shelf" };
+    return n;
+}
+
+const juce::StringArray& eqStereoNames()
+{
+    static const juce::StringArray n { "Stereo", "Mid", "Side", "Left", "Right" };
+    return n;
+}
+
+const char* EqBandParam::id (int band, Field f)
+{
+    static const auto table = []
+    {
+        static const char* const suffix[] = { "On", "Type", "Freq", "Gain", "Q", "Slope", "Stereo", "DynRange", "DynThreshold" };
+        std::vector<std::string> t;
+        for (int b = 0; b < eqNumBands; ++b)
+            for (int i = 0; i < numFields; ++i)
+                t.push_back ("eqB" + std::to_string (b + 1) + suffix[i]);
+        return t;
+    }();
+    return table[(size_t) (juce::jlimit (0, eqNumBands - 1, band) * numFields + (int) f)].c_str();
 }
 
 const juce::StringArray& orbitModeNames()
@@ -408,6 +437,56 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     pct (ParamIDs::orbitDuck, "Orbit Duck", 0.0f);
     layout.add (std::make_unique<AudioParameterBool> (pid (ParamIDs::orbitFreeze), "Orbit Freeze", false));
     pct (ParamIDs::orbitMix, "Orbit Mix", 30.0f);
+
+    // ---- EQ parametrico de 8 bandas (v1.2)
+    layout.add (std::make_unique<AudioParameterBool> (juce::ParameterID { ParamIDs::eqOn, kParamVersionEq }, "EQ On", false));
+    {
+        auto v4Float = [] (const char* id, const juce::String& name, juce::NormalisableRange<float> r, float def,
+                           std::function<juce::String (float)> text)
+        {
+            return std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { id, kParamVersionEq }, name, r, def,
+                juce::AudioParameterFloatAttributes()
+                    .withStringFromValueFunction ([text] (float v, int) { return text (v); })
+                    .withValueFromStringFunction ([] (const juce::String& t)
+                    {
+                        const auto u = t.trim().toLowerCase();
+                        return u.endsWith ("k") || u.endsWith ("khz") ? u.getFloatValue() * 1000.0f : u.getFloatValue();
+                    }));
+        };
+        auto v4Choice = [] (const char* id, const juce::String& name, const juce::StringArray& c, int def)
+        {
+            return std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { id, kParamVersionEq }, name, c, def);
+        };
+        auto logRange = [] (float lo, float hi)
+        {
+            const float skew = std::log (0.5f) / std::log ((std::sqrt (lo * hi) - lo) / (hi - lo));
+            return juce::NormalisableRange<float> { lo, hi, 0.0f, skew };
+        };
+        auto dbText = [] (float v) { return juce::String (v, 1) + " dB"; };
+        auto hzText = [] (float v) { return v >= 1000.0f ? juce::String (v / 1000.0f, v >= 10000.0f ? 1 : 2) + " kHz" : juce::String (juce::roundToInt (v)) + " Hz"; };
+
+        layout.add (v4Float (ParamIDs::eqOutput, "EQ Output", { -24.0f, 24.0f, 0.0f }, 0.0f, dbText));
+
+        juce::StringArray slopes;
+        for (int db : eqSlopeDb)
+            slopes.add (juce::String (db) + " dB/oct");
+        for (int b = 0; b < eqNumBands; ++b)
+        {
+            using F = EqBandParam::Field;
+            auto id = [b] (F f) { return EqBandParam::id (b, f); };
+            const auto n = "EQ " + juce::String (b + 1) + " ";
+            layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { id (F::on), kParamVersionEq }, n + "On", false),
+                 v4Choice (id (F::type), n + "Type", eqTypeNames(), 0),
+                 v4Float (id (F::freq), n + "Freq", logRange (10.0f, 30000.0f), eqDefaultFreq[b], hzText),
+                 v4Float (id (F::gain), n + "Gain", { -30.0f, 30.0f, 0.0f }, 0.0f, dbText),
+                 v4Float (id (F::q), n + "Q", logRange (0.025f, 40.0f), 1.0f, [] (float v) { return juce::String (v, v < 10.0f ? 2 : 1); }),
+                 v4Choice (id (F::slope), n + "Slope", slopes, 1),
+                 v4Choice (id (F::stereo), n + "Stereo", eqStereoNames(), 0),
+                 v4Float (id (F::dynRange), n + "Dynamic Range", { -30.0f, 30.0f, 0.0f }, 0.0f, dbText),
+                 v4Float (id (F::dynThreshold), n + "Threshold", { -80.0f, 0.0f, 0.0f }, -30.0f, dbText));
+        }
+    }
+
 
     return layout;
 }

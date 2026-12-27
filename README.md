@@ -2,14 +2,14 @@
 
 Sintetizador / ressintetizador vocal em tempo real (VST3, AU, Standalone) para Windows 10/11 e macOS 11+ (Universal: Apple Silicon + Intel).
 
-> **Versão 1.1.0.** Afinação estilo Auto-Tune (KEY/SCALE, modo MIDI, Key Follow), harmonizador com 4 vozes, FORMANT, vocoder com carrier synth (incluindo Talk Box), moduladores, FX RACK, modo LIVE/STUDIO (9 ms / 29 ms), interface Vintage Rack com capacete e knob KEY, MIDI Learn, o módulo espacial **ORBIT**, 40 presets de fábrica, gerenciador de presets, Program Change e o botão MIND.
+> **Versão 1.2.0.** Afinação estilo Auto-Tune (KEY/SCALE, modo MIDI, Key Follow), harmonizador com 4 vozes, FORMANT, vocoder com carrier synth (incluindo Talk Box), moduladores, FX RACK, modo LIVE/STUDIO (9 ms / 29 ms), interface Vintage Rack com capacete e knob KEY, MIDI Learn, o módulo espacial **ORBIT**, equalizador de 8 bandas, 48 presets de fábrica, gerenciador de presets, Program Change e o botão MIND.
 
 ## Instalação
 
 Baixe os instaladores na página de [Releases](https://github.com/edlimasuporte-star/VOC/releases):
 
-- **macOS:** `VOC-1.1.0-macOS.pkg`. Instala o VST3 em `/Library/Audio/Plug-Ins/VST3`, o AU em `/Library/Audio/Plug-Ins/Components` e o app em `/Applications` (em *Personalizar* dá para escolher os componentes).
-- **Windows:** `VOC-1.1.0-Windows-Setup.exe`. Instala o VST3 em `C:\Program Files\Common Files\VST3` e o app Standalone em `C:\Program Files\THEEDLIMA\VOC`.
+- **macOS:** `VOC-1.2.0-macOS.pkg`. Instala o VST3 em `/Library/Audio/Plug-Ins/VST3`, o AU em `/Library/Audio/Plug-Ins/Components` e o app em `/Applications` (em *Personalizar* dá para escolher os componentes).
+- **Windows:** `VOC-1.2.0-Windows-Setup.exe`. Instala o VST3 em `C:\Program Files\Common Files\VST3` e o app Standalone em `C:\Program Files\THEEDLIMA\VOC`.
 
 Depois de instalar, reescaneie os plugins na DAW (Ableton Live: *Settings → Plug-Ins → Rescan*). O VOC aparece em **THEEDLIMA**.
 
@@ -53,7 +53,7 @@ xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/VOC.vst3 ~/Library/
 Cada build gera os instaladores (`.pkg` no macOS com `installer/macos/build_pkg.sh`, `.exe` no Windows com Inno Setup a partir de `installer/windows/VOC.iss`) e os `.zip`. Uma tag `v*` publica tudo numa GitHub Release, com as notas de `docs/RELEASE_NOTES.md`:
 
 ```bash
-git tag v1.1.0 && git push origin v1.1.0
+git tag v1.2.0 && git push origin v1.2.0
 ```
 
 Assinatura e notarização no macOS são ativadas automaticamente quando estes secrets existem no repositório: `APPLE_DEVELOPER_ID` (ex.: `Developer ID Application: Nome (TEAMID)`), `APPLE_INSTALLER_ID` (ex.: `Developer ID Installer: Nome (TEAMID)`, assina o `.pkg`), `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` (senha de app), `APPLE_ID`, `APPLE_CERT_P12` (certificados Developer ID Application + Installer exportados em `.p12`, em base64) e `APPLE_CERT_PASSWORD`.
@@ -192,22 +192,22 @@ Layout **Vintage Rack**, 960 × 560, redimensionável de 75% a 200% (canto infer
 
 ## Presets (fase 7)
 
-### Presets de fábrica (40)
+### Presets de fábrica (48)
 
-| POP | ALTERNATIVE | INDIE | ELECTRONIC | SPACE (v1.1, ORBIT) |
-|---|---|---|---|---|
-| Glass Choir | Timber Stack ¹ | Folk Ghost | Robot Gospel | Event Horizon |
-| Neon Halo | Hollow Cathedral | Porch Light | Chrome Lead | Zero Gravity |
-| Sugar Stack | Paper Lungs ¹ | Linen Thirds | Laser Saw | Star Choir |
-| Radio Shine | Static Psalm ¹ | Attic Tape | Circuit Preacher | Deep Field |
-| Bright Duet | Low Tide Choir | Slow River | Digital Halo | Slingshot |
-| Satin Fifths | Broken Organ ¹ | Wool Sweater | Bit Pilot | Nebula Drift |
-| Sparkle Doubles | Ghost Parade ¹ | Campfire Doubles | Hyperdrive Choir | Moon Relay |
-| Arena Lift | Velvet Machine | Morning Fog | Night Runner | Solar Wind |
+| POP | ALTERNATIVE | INDIE | ELECTRONIC | SPACE (v1.1, ORBIT) | HARMONY LAB (v1.2) |
+|---|---|---|---|---|---|
+| Glass Choir | Timber Stack ¹ | Folk Ghost | Robot Gospel | Event Horizon | Stacked Cathedral ¹ |
+| Neon Halo | Hollow Cathedral | Porch Light | Chrome Lead | Zero Gravity | Velvet Crowd ¹ |
+| Sugar Stack | Paper Lungs ¹ | Linen Thirds | Laser Saw | Star Choir | Sliding Chords ¹ |
+| Radio Shine | Static Psalm ¹ | Attic Tape | Circuit Preacher | Deep Field | Ninth Bloom |
+| Bright Duet | Low Tide Choir | Slow River | Digital Halo | Slingshot | Quintal Glow |
+| Satin Fifths | Broken Organ ¹ | Wool Sweater | Bit Pilot | Nebula Drift | Giant Below |
+| Sparkle Doubles | Ghost Parade ¹ | Campfire Doubles | Hyperdrive Choir | Moon Relay | Between Keys |
+| Arena Lift | Velvet Machine | Morning Fog | Night Runner | Solar Wind | Prism Arp ¹ |
 
 ¹ Usam MIDI polifônico (harmonia ou notas do synth vindas de uma faixa MIDI; veja "Mandar MIDI para o VOC").
 
-- POP: correção rápida, harmonias em 3ª e 5ª, brilho. ALTERNATIVE: pilhas de vocoder corais, formant baixo. INDIE: correção natural, harmonias folk suaves, doubler e reverb. ELECTRONIC: hard tune (0 ms), supersaw, robô, vocoder de 32/40 bandas. SPACE: vozes com o ORBIT (ecos largos, halls enormes, bloom, shimmer, nuvens), sempre com ducking para a letra ficar clara.
+- POP: correção rápida, harmonias em 3ª e 5ª, brilho. ALTERNATIVE: pilhas de vocoder corais, formant baixo. INDIE: correção natural, harmonias folk suaves, doubler e reverb. ELECTRONIC: hard tune (0 ms), supersaw, robô, vocoder de 32/40 bandas. SPACE: vozes com o ORBIT (ecos largos, halls enormes, bloom, shimmer, nuvens), sempre com ducking para a letra ficar clara. HARMONY LAB: harmonias densas empilhadas (3ª+5ª+7ª+9ª, quintas, coros de até 8 notas no teclado) e ideias alternativas (acordes que deslizam, graves de gigante, quartos de tom, arpejo de vozes).
 - Os presets de fábrica **não mudam a tonalidade**. Os arquivos ficam em `Source/presets/factory` e são gerados por `tools/gen_factory_presets.py`.
 
 ### Gerenciador
@@ -216,7 +216,7 @@ Layout **Vintage Rack**, 960 × 560, redimensionável de 75% a 200% (canto infer
 - **SAVE**: nome e categoria (uma existente ou uma nova).
 - Arquivos XML (`.vocpreset`) em `~/Documents/THEEDLIMA/VOC/Presets/<Categoria>/` (no Windows: `Documentos\THEEDLIMA\VOC\Presets`). Basta copiar a pasta para fazer backup ou compartilhar. Favoritos ficam em `favorites.xml` na mesma pasta. *Delete* manda o arquivo para a Lixeira.
 - **Troca sem estalo:** fade de 10 ms, troca dos valores no silêncio e fade de volta. As caudas de delay/reverb do preset anterior são limpas.
-- **Program Change (pedal ao vivo):** o número do Program Change escolhe o preset na ordem da lista (0–39 = fábrica, na ordem da tabela acima, coluna por coluna: 0–31 são as categorias originais, que não mudaram na v1.1, e 32–39 a SPACE; depois vêm os do usuário). No host, os 40 presets de fábrica também aparecem como programas.
+- **Program Change (pedal ao vivo):** o número do Program Change escolhe o preset na ordem da lista (0–47 = fábrica, na ordem da tabela acima, coluna por coluna: 0–31 são as categorias originais, que não mudaram na v1.1, e 32–39 a SPACE e 40–47 a HARMONY LAB; depois vêm os do usuário). No host, os 48 presets de fábrica também aparecem como programas.
 - **Cadeado da tonalidade** (*Keep KEY on Preset Change*, ligado por padrão): presets e Program Change mantêm KEY/SCALE.
 
 ### MIND
@@ -230,6 +230,16 @@ O botão **MIND** gera um preset novo por randomização musical, não aleatóri
   - **KEY DETECT:** ouve os últimos ~8 s da voz e sugere KEY/SCALE (*APPLY KEY*). Com *AUTO KEY* e o cadeado KEY destravado, o MIND já usa a tonalidade detectada.
   - **HISTORY:** *UNDO/REDO* entre os últimos 16 presets gerados; *SAVE THIS* salva o resultado.
 - Regras de segurança: harmonias só em intervalos consonantes da escala (3ª, 5ª, oitava, 6ª abaixo), modulação nunca em pitch/formant, saída ≤ +1,5 dB, mix ≥ 50%, reverb ≤ 40%, feedback de delay ≤ 60%, drive ≤ 18 dB e limiter sempre ligado. LIVE/STUDIO, bypass, Key Follow, faixa vocal e gate nunca são alterados por presets nem pelo MIND.
+
+## EQ (v1.2)
+
+Equalizador paramétrico de 8 bandas em **EDIT → EQ**, antes de todos os efeitos (os reverbs recebem a voz já equalizada). O motor e a tela vieram do START PIANO.
+
+- **Clique na curva** cria uma banda; **arraste** o ponto (frequência e ganho; Shift = ajuste fino); **roda do mouse** no ponto muda o Q; **botão direito** abre formato, inclinação, estéreo e dinâmico; **Alt + clique** ou **Delete** remove.
+- Formatos: Bell, Low/High Shelf, Low/High Cut (6 a 96 dB/oitava), Notch, Band Pass e Tilt. Cada banda atua em Stereo, Mid, Side, Left ou Right.
+- **DYN / THRESH**: banda dinâmica, que só age quando aquela região passa do limiar (bom para domar sibilância ou graves que sobram).
+- Analisador de espectro ao vivo: sombra = antes, linha = depois. Latência zero.
+- O EQ fica salvo nos seus presets. O **MIND nunca mexe nele**. As bandas são automatizáveis na DAW (`eqB1Freq`, `eqB1Gain`...).
 
 ## ORBIT (v1.1)
 
@@ -258,7 +268,7 @@ Módulo de delays e reverbs "espaciais" de cauda longa, no fim do FX RACK (botã
 - Mapeie os macros no controlador com **MIDI Learn** (botão direito em qualquer knob).
 - Se a CPU do computador estiver no limite, desligue a animação do capacete (EDIT → SETUP → ANIMATION).
 
-## Desempenho e testes (v1.1.0)
+## Desempenho e testes (v1.2.0)
 
 Medido num Apple M2 Pro, em % de um núcleo, a 48 kHz e buffer de 128:
 
@@ -312,4 +322,5 @@ O CI ainda roda o **pluginval nível 8** (Windows e macOS) e o **auval**.
 7. ✅ Presets de fábrica, gerenciador e botão MIND
 8. ✅ Testes, otimização, instaladores e Release v1.0.0
 9. ✅ v1.1.0: módulo ORBIT e categoria SPACE (8 presets)
-10. Próximos: pasta MY VOC para os presets do usuário; ORBIT como plugin separado
+10. ✅ v1.2.0: EQ de 8 bandas e categoria HARMONY LAB (8 presets)
+11. Próximos: pasta MY VOC para os presets do usuário; ORBIT como plugin separado

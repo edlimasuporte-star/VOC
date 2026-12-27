@@ -6,6 +6,7 @@
 #include <algorithm>
 #include "Biquad.h"
 #include "Orbit.h"
+#include "Eq.h"
 
 namespace voc::dsp
 {
@@ -26,6 +27,8 @@ public:
     struct Settings
     {
         float amount = 1.0f;                 // macro FX AMOUNT (0..1)
+
+        EqSettings eq;                       // EQ de 8 bandas, antes de todos os efeitos
 
         bool  chorusOn = false; int chorusMode = 0; // Doubler, Chorus, Wide
         float chorusDepth = 0.5f, chorusRate = 0.8f, chorusMix = 0.5f;
@@ -61,6 +64,7 @@ public:
     void processMaster (float* l, float* r, int n, const Settings& s) noexcept;
 
     bool anyWetActive() const noexcept;
+    const EqFx& getEq() const noexcept { return eq; }
     float limiterGain() const noexcept { return limGain; }
 
 private:
@@ -81,7 +85,8 @@ private:
 
     double sr = 48000.0;
     float fadeInc = 0.001f;
-    Fade fChorus, fDrive, fFilter, fDelay, fReverb, fOrbit;
+    Fade fChorus, fDrive, fFilter, fDelay, fReverb, fOrbit, fEq;
+    EqFx eq;
     Orbit orbit;
     bool orbitClean = true;   // memoria do ORBIT ja limpa (limpeza aos poucos enquanto desligado)
     uint32_t rng = 0x2468ACEu;
