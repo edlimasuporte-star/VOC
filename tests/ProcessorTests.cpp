@@ -120,6 +120,30 @@ public:
             expectEquals (k->getCurrentValueAsText(), juce::String ("C#"));
             expectEquals (s->getCurrentValueAsText(), juce::String ("Minor"));
         }
+
+        beginTest ("On/off parameters left between 0 and 1 by the host are restored to exactly 0 or 1");
+        {
+            VOCAudioProcessor p;
+            std::vector<juce::AudioProcessorParameter*> bools;
+            for (auto* prm : p.getParameters())
+                if (dynamic_cast<juce::AudioParameterBool*> (prm) != nullptr) bools.push_back (prm);
+            expect (! bools.empty());
+            for (const bool on : { false, true })
+            {
+                for (auto* b : bools) b->setValueNotifyingHost (on ? 1.0f : 0.0f);
+                juce::MemoryBlock mb;
+                p.getStateInformation (mb);
+                for (const float raw : { 0.236f, 0.363f, 0.5f, 0.8f })
+                {
+                    for (auto* b : bools) b->setValueNotifyingHost (raw);
+                    p.setStateInformation (mb.getData(), (int) mb.getSize());
+                    int wrong = 0;
+                    for (auto* b : bools)
+                        if (! juce::exactlyEqual (b->getValue(), on ? 1.0f : 0.0f)) ++wrong;
+                    expectEquals (wrong, 0);
+                }
+            }
+        }
     }
 };
 

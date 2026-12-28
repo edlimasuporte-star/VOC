@@ -1088,6 +1088,14 @@ void VOCAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
             }
             tree.removeChild (learn, nullptr);
             apvts.replaceState (tree);
+            // Botoes liga/desliga guardam o valor cru do host (ex.: 0.36 = desligado) e o APVTS nao os
+            // reescreve quando a posicao ja coincide: deixa o valor exatamente em 0 ou 1.
+            for (auto* prm : getParameters())
+                if (auto* b = dynamic_cast<juce::AudioParameterBool*> (prm))
+                {
+                    const float exact = b->get() ? 1.0f : 0.0f;
+                    if (! juce::exactlyEqual (prm->getValue(), exact)) prm->setValueNotifyingHost (exact);
+                }
             presetManager.syncFromState();
         }
 }
